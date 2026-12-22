@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Installa Il tuo giardiniere</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F4D2B">
+<link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giardiniere">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F1,#0F1A12);--card:light-dark(#fff,#18261B);--ink:light-dark(#1B2A1E,#E8EFE5);--mute:light-dark(#55645A,#A3B3A6);--line:light-dark(#DDE4DA,#2A3A2D);--green:#1F4D2B;--amber:#E8A33D}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 18px 40px;display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
+.head{display:flex;align-items:center;gap:14px}.head img{width:64px;height:64px;border-radius:16px}
+.card{background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.btn{min-height:54px;border-radius:16px;border:0;background:var(--amber);color:#1B2A1E;font:700 17px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none}
+.btn.sec{background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600}
+.step{display:flex;gap:14px;align-items:flex-start}
+.n{width:32px;height:32px;border-radius:16px;background:var(--green);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.pic{background:light-dark(#EEF2EC,#223A27);border-radius:14px;padding:12px;margin-top:8px;display:flex;justify-content:center}
+.note{font-size:14px;color:var(--mute)}
+.qr{background:#fff;padding:14px;border-radius:14px;align-self:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="head"><img src="icone/icona-192.png" alt=""><div><h1 style="font-size:28px">Il tuo giardiniere</h1><div class="note">Prenota i lavori del giardino e segui le conferme dal telefono</div></div></div>
+
+<!-- già installata -->
+<section class="card" id="gia" hidden>
+<h2 style="font-size:22px">L'app è già installata</h2>
+<p style="margin:0">Aprila toccando l'icona <b>Giardiniere</b> nella schermata Home del telefono.</p>
+<a class="btn sec" href="index.html#cliente">Oppure aprila qui</a>
+</section>
+
+<!-- Android -->
+<section class="card" id="android" hidden>
+<h2 style="font-size:22px">Installa su Android</h2>
+<button class="btn" id="installa" hidden>Installa app</button>
+<div id="android-manuale">
+<p style="margin:0">Tocca il menu <b>⋮</b> in alto a destra in Chrome, poi <b>"Installa app"</b> o <b>"Aggiungi a schermata Home"</b>.</p>
+</div>
+<p class="note" id="android-ok" hidden>Fatto! Trovi l'icona <b>Giardiniere</b> nella schermata Home.</p>
+</section>
+
+<!-- iPhone -->
+<section class="card" id="iphone" hidden>
+<h2 style="font-size:22px">Installa su iPhone in 3 passaggi</h2>
+<p class="note" id="non-safari" hidden>Se non vedi i pulsanti, apri questa pagina con <b>Safari</b>.</p>
+<div class="step"><span class="n">1</span><div style="flex:1">Tocca <b>Condividi</b> nella barra di Safari, in basso (o in alto su iPad).
+ <div class="pic"><svg width="220" height="64" viewBox="0 0 220 64" role="img" aria-label="Barra di Safari con il pulsante Condividi evidenziato"><rect x="2" y="8" width="216" height="48" rx="12" fill="#fff" stroke="#ccc"/><path d="M30 32h14M37 25l-7 7 7 7" stroke="#999" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M68 32h14M75 25l7 7-7 7" stroke="#999" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="110" cy="32" r="20" fill="#FDF3E2" stroke="#E8A33D" stroke-width="2.5"/><path d="M103 30v11h14V30M110 20v15M105 25l5-5 5 5" stroke="#0A7AFF" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="140" y="24" width="16" height="16" rx="3" stroke="#999" stroke-width="2.2" fill="none"/><rect x="178" y="22" width="14" height="18" rx="2" stroke="#999" stroke-width="2.2" fill="none"/><rect x="182" y="26" width="14" height="18" rx="2" fill="#fff" stroke="#999" stroke-width="2.2"/></svg></div></div></div>
+<div class="step"><span class="n">2</span><div style="flex:1">Scorri e tocca <b>"Aggiungi alla schermata Home"</b>.
+ <div class="pic"><svg width="240" height="96" viewBox="0 0 240 96" role="img" aria-label="Menu di condivisione con la voce Aggiungi alla schermata Home evidenziata"><rect x="2" y="2" width="236" height="92" rx="12" fill="#fff" stroke="#ccc"/><text x="18" y="30" font-family="system-ui" font-size="13" fill="#999">Aggiungi ai preferiti</text><path d="M2 46h236" stroke="#eee"/><rect x="6" y="50" width="228" height="38" rx="8" fill="#FDF3E2" stroke="#E8A33D" stroke-width="2"/><text x="18" y="74" font-family="system-ui" font-size="14" font-weight="600" fill="#1B2A1E">Aggiungi alla schermata Home</text><rect x="203" y="59" width="20" height="20" rx="5" stroke="#1B2A1E" stroke-width="2" fill="none"/><path d="M213 64v10M208 69h10" stroke="#1B2A1E" stroke-width="2" stroke-linecap="round"/></svg></div></div></div>
+<div class="step"><span class="n">3</span><div style="flex:1">Tocca <b>"Aggiungi"</b> in alto a destra. L'icona <b>Giardiniere</b> comparirà nella Home.
+ <div class="pic"><svg width="240" height="64" viewBox="0 0 240 64" role="img" aria-label="Schermata con il pulsante Aggiungi evidenziato in alto a destra"><rect x="2" y="2" width="236" height="60" rx="12" fill="#fff" stroke="#ccc"/><text x="16" y="37" font-family="system-ui" font-size="14" fill="#0A7AFF">Annulla</text><text x="78" y="37" font-family="system-ui" font-size="13" font-weight="600" fill="#1B2A1E">Aggiungi a Home</text><rect x="176" y="16" width="56" height="30" rx="8" fill="#FDF3E2" stroke="#E8A33D" stroke-width="2"/><text x="182" y="36" font-family="system-ui" font-size="14" font-weight="700" fill="#0A7AFF">Aggiungi</text></svg></div></div></div>
+</section>
+
+<!-- computer o altro -->
+<section class="card" id="altro" hidden>
+<h2 style="font-size:22px">Apri questa pagina dal telefono</h2>
+<p style="margin:0">Inquadra il QR code con la fotocamera del telefono: si apre questa pagina con le istruzioni per installare l'app.</p>
+</section>
+
+<section class="card" id="qr-box">
+<h2 style="font-size:20px">QR code per installare l'app</h2>
+<div class="qr" id="qr" role="img" aria-label="QR code che apre la pagina di installazione"></div>
+<p class="note" style="margin:0;text-align:center;word-break:break-all" id="qr-url"></p>
+<p class="note" style="margin:0">Stampalo o mandalo ai clienti: chi lo inquadra arriva qui e installa l'app.</p>
+</section>
+
+<a class="btn sec" href="index.html#cliente">Apri l'app senza installarla</a>
+</main>
+<script src="qrcode.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ua=navigator.userAgent||'';
+const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const android=/Android/i.test(ua);
+const installata=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pagina=location.href.split('#')[0].split('?')[0];
+
+if(installata){$('gia').hidden=false}
+else if(ios){$('iphone').hidden=false;if(!/Safari/.test(ua)||/CriOS|FxiOS|EdgiOS/.test(ua))$('non-safari').hidden=false}
+else if(android){$('android').hidden=false}
+else{$('altro').hidden=false}
+
+/* Android: un tocco per installare, quando Chrome lo permette */
+let richiesta=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();richiesta=e;if(!installata&&android){$('installa').hidden=false;$('android-manuale').hidden=true}});
+$('installa').onclick=async()=>{if(!richiesta)return;richiesta.prompt();const r=await richiesta.userChoice;richiesta=null;$('installa').hidden=true;if(r.outcome==='accepted')$('android-ok').hidden=false;else $('android-manuale').hidden=false};
+addEventListener('appinstalled',()=>{$('installa').hidden=true;$('android-ok').hidden=false});
+
+/* QR code che punta a questa pagina */
+$('qr-url').textContent=pagina;
+try{const q=qrcode(0,'M');q.addData(pagina);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:2});const sv=$('qr').querySelector('svg');if(sv){sv.setAttribute('width','200');sv.setAttribute('height','200')}}catch{$('qr').textContent='QR non disponibile: condividi il link qui sotto.'}
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

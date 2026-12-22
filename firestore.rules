@@ -1,0 +1,54 @@
+rules_version = '2';
+// Regole di sicurezza per le due app "Il tuo giardiniere".
+// IMPORTANTE: sostituisci TUA-EMAIL@gmail.com con l'email del titolare (tutta in minuscolo).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function titolare() {
+      return request.auth != null && request.auth.token.email == 'TUA-EMAIL@gmail.com';
+    }
+    function cliente() {
+      return request.auth != null && !titolare();
+    }
+
+    // Orari di lavoro: li vedono tutti, li cambia solo il titolare
+    match /impostazioni/{doc} {
+      allow read: if true;
+      allow write: if titolare();
+    }
+
+    // Spazi occupati in agenda (solo data, ora e durata: nessun dato personale)
+    match /occupati/{id} {
+      allow read: if true;
+      allow write: if titolare();
+      allow create, update: if cliente()
+        && getAfter(/databases/$(database)/documents/prenotazioni/$(id)).data.uid == request.auth.uid;
+    }
+
+    // Prenotazioni: il titolare vede tutto, ogni cliente solo le sue
+    match /prenotazioni/{id} {
+      allow read, write: if titolare();
+      allow read: if cliente() && resource.data.uid == request.auth.uid;
+      allow create: if cliente()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.stato == 'richiesta';
+      // il cliente può solo annullare la sua prenotazione
+      allow update: if cliente()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stato', 'avviso', 'agg'])
+        && request.resource.data.stato in ['annullata', resource.data.stato];
+    }
+
+    // Profilo del cliente (nome, telefono, indirizzi): solo il cliente stesso
+    match /utenti/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if titolare();
+    }
+
+    // Checklist del furgone: solo il titolare
+    match /carico/{giorno} {
+      allow read, write: if titolare();
+    }
+  }
+}

@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Il tuo giardiniere</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F4D2B">
+<link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Giardiniere">
+<meta name="claude:search" content="Modello funzionante di un'app di prenotazioni per un'attività di giardinaggio, in due versioni: quella del cliente, che prenota taglio prato, siepi o potature e segue lo stato del lavoro, e quella del titolare, con agenda del giorno, richieste da confermare, clienti e incassi. Grafica da telefono verde e ambra con barra di icone in basso. Simile a un gestionale di appuntamenti o a un'app di prenotazione servizi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F1,#0F1A12);--card:light-dark(#FFFFFF,#18261B);--ink:light-dark(#1B2A1E,#E8EFE5);--mute:light-dark(#55645A,#A3B3A6);--line:light-dark(#DDE4DA,#2A3A2D);--green:light-dark(#1F4D2B,#7CC48F);--greenbg:light-dark(#1F4D2B,#1E4428);--soft:light-dark(#E3EEDF,#223A27);--amber:#E8A33D;--amberbg:light-dark(#FDF3E2,#3A2C12);--amberink:light-dark(#8A5A10,#F2C27A);--blue:light-dark(#1F4A73,#8EB8E0);--bluebg:light-dark(#E6EEF6,#18283A);--red:light-dark(#A32D2D,#F09A9A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.shell{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+main{flex:1;padding:20px 18px 110px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top h1{font-size:28px}.sub{font-size:14px;color:var(--mute)}
+.hero{background:var(--greenbg);color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.hero .sub{color:#CFE3C8}.hero h2{font-size:22px}
+.card{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px}.row>.grow{flex:1}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.main{background:var(--amber);border-color:var(--amber);color:#1B2A1E;font-weight:700}
+.btn.dark{background:var(--greenbg);border-color:var(--greenbg);color:#fff}
+.btn.blue{background:#1F4A73;border-color:#1F4A73;color:#fff}
+.btn.small{min-height:44px;font-size:14px;padding:0 12px;border-radius:12px}
+.btn.wide{width:100%}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--greenbg);border-color:var(--greenbg);color:#fff;font-weight:600}
+.chip:disabled{opacity:.5;border-style:dashed;cursor:not-allowed}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.days{display:flex;flex:none;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.day{flex:none;width:62px;height:70px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.day b{font-size:19px}.day small{font-size:11px;color:var(--mute)}
+.day[aria-pressed=true]{background:var(--greenbg);color:#fff;border-color:var(--greenbg)}.day[aria-pressed=true] small{color:#CFE3C8}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.in{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px;font-weight:400;color:var(--ink);width:100%}
+textarea.in{min-height:72px;resize:vertical}
+.lab{font-size:13px;font-weight:600;color:var(--mute)}
+.tag{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;white-space:nowrap}
+.t-richiesta{background:var(--amberbg);color:var(--amberink)}.t-confermata{background:var(--soft);color:var(--green)}
+.t-viaggio{background:var(--amberbg);color:var(--amberink)}.t-corso{background:var(--bluebg);color:var(--blue)}
+.t-completata{background:var(--soft);color:var(--green)}.t-annullata{background:light-dark(#F6E3E3,#3A1A1A);color:var(--red)}
+.svc{display:flex;flex-direction:column;gap:6px;text-align:start;padding:14px;border-radius:16px;border:2px solid transparent;background:var(--card);cursor:pointer}
+.svc[aria-pressed=true]{border-color:var(--amber);background:var(--amberbg)}
+.svc small{color:var(--mute);font-size:12px}
+.steps{display:flex;flex-direction:column}
+.step{display:flex;gap:12px;align-items:flex-start;min-height:36px;font-size:14px}
+.dot{width:20px;height:20px;border-radius:10px;border:2px solid var(--line);flex:none;margin-top:1px}
+.step.done .dot{background:#2E7D46;border-color:#2E7D46}.step.now .dot{background:var(--amber);border-color:var(--amber)}
+.step:not(.done):not(.now){color:var(--mute)}
+.stat{background:rgba(255,255,255,.1);border-radius:12px;padding:10px}.stat .num{font-size:21px}.stat div:last-child{font-size:12px;color:#CFE3C8}
+.job{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;border:2px solid transparent}
+.job.live{border-color:var(--amber)}
+.job .time{font-weight:700;width:52px;flex:none}
+.empty{color:var(--mute);font-size:14px;text-align:center;padding:24px 8px}
+.note{font-size:12px;color:var(--mute)}
+.banner{background:var(--bluebg);color:var(--blue);border-radius:14px;padding:12px 14px;font-size:14px}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line)}
+nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{height:64px;display:flex;align-items:center;justify-content:center;color:var(--mute);position:relative}
+nav.tabs a span{width:56px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center}
+nav.tabs a[aria-current=page]{color:var(--green)}nav.tabs a[aria-current=page] span{background:var(--soft)}
+nav.tabs a em{position:absolute;top:10px;left:calc(50% + 10px);background:var(--amber);color:#1B2A1E;font-style:normal;font-size:11px;font-weight:700;border-radius:9px;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center}
+.back{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+.pick{padding-top:max(28px,env(safe-area-inset-top))!important;display:flex;flex-direction:column;gap:14px;padding:28px 18px;max-width:480px;margin:0 auto}
+.pick a{display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:20px;text-decoration:none;color:#fff;background:var(--greenbg)}
+.pick a.b{background:var(--card);color:var(--ink);border:2px solid var(--amber)}
+.pick a .num{font-size:24px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#modal.on{display:flex}
+#modal .sheet{background:var(--bg);width:100%;max-width:480px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px 28px;display:flex;flex-direction:column;gap:14px}
+.topbar{position:sticky;top:0;z-index:7;padding-top:env(safe-area-inset-top);background:var(--card);border-bottom:1px solid var(--line)}
+.topbar .grow{flex:1}
+.topbar>div{max-width:480px;margin:0 auto;height:56px;padding:0 14px;display:flex;align-items:center;gap:10px}
+.bell{min-height:40px;border-radius:20px;border:0;padding:0 14px 0 10px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;cursor:pointer;position:relative}
+.bell.off{background:var(--amber);color:#1B2A1E}.bell.on{background:var(--soft);color:var(--green);padding:0 10px}
+.bell em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#C0392B;color:#fff;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid var(--card)}
+.nitem{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:start;width:100%;cursor:pointer}
+.nitem.new{border-color:var(--amber);background:var(--amberbg)}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;display:none;z-index:10;max-width:90vw}
+</style>
+<div id="app" class="shell"><div class="pick"><h1>Caricamento…</h1></div></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div id="toast" role="status"></div>
+<script>window.APP_MODE="cliente"</script>
+<script src="../firebase-config.js"></script>
+<script>
+{
+/* ---------- Google Maps: suggerimenti degli indirizzi ----------
+   Inserisci qui la chiave API di Google (Places API New + Maps JavaScript API), limitata al dominio dell'app.
+   Vuota = suggerimenti spenti, l'app funziona con il campo normale. Dentro Claude Google è bloccato: funziona solo nell'app pubblicata. */
+const GOOGLE_MAPS_KEY='';
+/* Anteprima con Gemini (solo app pubblicata): indirizzo di una funzione sul server che tiene la chiave Gemini segreta.
+   Riceve {image:'base64',mime,prompt} e risponde {image:'base64',mime}. Vuoto = anteprima a parole fatta da Claude. */
+const GEMINI_PROXY='';
+/* ---------- dati fissi (modificabili qui) ---------- */
+const SERVIZI=[
+ {id:'taglio',nome:'Taglio prato',prezzo:35,durata:'1 h',min:60,ico:'grass',attrezzi:['Tosaerba','Decespugliatore','Sacchi per l\'erba']},
+ {id:'siepi',nome:'Taglio siepi',prezzo:50,durata:'2 h',min:120,ico:'hedge',attrezzi:['Tagliasiepi','Scala','Teli per la raccolta']},
+ {id:'potatura',nome:'Potatura',prezzo:null,durata:'2,5 h',min:150,ico:'cut',attrezzi:['Motosega','Forbici da potatura','Scala','Casco e guanti']},
+ {id:'foglie',nome:'Pulizia foglie',prezzo:45,durata:'1,5 h',min:90,ico:'leaf',attrezzi:['Soffiatore','Rastrello','Sacchi grandi']},
+ {id:'irrigazione',nome:'Controllo irrigazione',prezzo:40,durata:'1 h',min:60,ico:'drop',attrezzi:['Cassetta attrezzi','Raccordi e guarnizioni','Nastro teflon']},
+ {id:'sopralluogo',nome:'Sopralluogo e preventivo',prezzo:0,durata:'30 min',min:30,ico:'eye',attrezzi:['Metro','Blocco per il preventivo']}];
+/* orario di lavoro per giorno della settimana (0 = domenica, chiuso) */
+const ORARIO_BASE={1:['17:00','20:30'],2:['17:00','20:30'],3:['17:00','20:30'],4:['17:00','20:30'],5:['17:00','20:30'],6:['10:00','20:30']};
+let ORARIO={...ORARIO_BASE};/* il titolare lo cambia da "Orari di lavoro" */
+const T_MIN='06:00',T_MAX='22:00';/* limiti per gli spostamenti fatti dal titolare */
+const PASSO=30;
+const STATI=['richiesta','confermata','in viaggio','in corso','completata'];
+const ICO={
+ grass:'<path d="M3 20h18M6 20v-4M10 20v-6M14 20v-5M18 20v-7"/>',
+ hedge:'<rect x="3" y="8" width="18" height="10" rx="3"/><path d="M7 18v3M17 18v3"/>',
+ cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5 20 18M8.5 16.5 20 6"/>',
+ leaf:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19 14 10"/>',
+ drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+ eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ book:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
+ jobs:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>',
+ inbox:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .7 3 2.3 3.5 5"/>',
+ cash:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/>',
+ back:'<path d="M15 18l-6-6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="M9 6l6 6-6 6"/>',
+ rain:'<path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.5 3.5 0 0 1 17 15z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/>',
+ ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>',
+ swap:'<path d="M4 7h13l-3-3M20 17H7l3 3"/>',
+ month:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01" stroke-width="2.6"/>',
+ today:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/>',
+ cam:'<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/>',
+ tool:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+ pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ nav:'<path d="M3 11l18-8-8 18-2-8z"/>',
+ out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'};
+const svg=(k,s=22,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+
+/* ---------- utilità ---------- */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const GG=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'],MM=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const fmt=s=>{const d=parse(s);return `${GG[d.getDay()]} ${d.getDate()} ${MM[d.getMonth()]}`};
+const today=()=>ymd(new Date());
+const euro=n=>n==null?'su preventivo':(n===0?'gratis':`${n} €`);
+const tel=s=>String(s||'').replace(/\D/g,'');
+/* ---------- Google Maps: solo link (la mappa si apre nell'app o sito di Google) ---------- */
+function mapsOk(u){try{const x=new URL(String(u||'').trim()),h=x.hostname,pa=x.pathname;if(x.protocol!=='https:')return false;
+ return h==='maps.app.goo.gl'||(h==='goo.gl'&&pa.startsWith('/maps'))||(/^(www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(h)&&(h.startsWith('maps.')||pa.startsWith('/maps')))}catch{return false}}
+function coords(u){const m=String(u||'').match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)||String(u||'').match(/[?&](?:q|query|destination|ll)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/);return m?[m[1],m[2]]:null}
+const mapsSearch=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a||'');
+function navUrl(j){const c=coords(j.mappa);if(c)return 'https://www.google.com/maps/dir/?api=1&destination='+c.join(',');if(mapsOk(j.mappa)&&!/\/maps\/search\//.test(j.mappa))return String(j.mappa).trim();return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(j.indirizzo||'')}
+const mapLink=u=>mapsOk(u)?String(u).trim():'';
+let PAC=null,ASSETS=null;
+const fotoUrl=f=>f&&f.id?'/_blob/'+encodeURIComponent(f.id):(f&&typeof f.data==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(f.data)?f.data:'');
+/* classe PlaceAutocompleteElement, quando Google è caricato */
+function loadPlaces(){if(!GOOGLE_MAPS_KEY||PAC)return;window.__gmReady=async()=>{try{PAC=(await google.maps.importLibrary('places')).PlaceAutocompleteElement;safeRender()}catch{PAC=null}};
+ const sc=document.createElement('script');sc.async=true;sc.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(GOOGLE_MAPS_KEY)+'&v=weekly&loading=async&language=it&region=IT&callback=__gmReady';sc.onerror=()=>{PAC=null};document.head.appendChild(sc)}
+function mountPlaces(){const box=document.getElementById('b-pac');if(!PAC||!box||!S.draft)return;
+ const el=new PAC({includedRegionCodes:['it']});el.style.width='100%';el.setAttribute('placeholder','Cerca la tua via e numero civico');box.style.display='flex';box.appendChild(el);
+ el.addEventListener('gmp-select',async({placePrediction})=>{try{const pl=placePrediction.toPlace();await pl.fetchFields({fields:['formattedAddress','location']});
+  const lat=pl.location?.lat(),lng=pl.location?.lng();S.draft.indirizzo=pl.formattedAddress||S.draft.indirizzo;
+  S.draft.mappa=lat!=null?'https://www.google.com/maps/search/?api=1&query='+lat.toFixed(6)+','+lng.toFixed(6):mapsSearch(S.draft.indirizzo);render();toast('Indirizzo trovato su Google Maps')}catch{toast('Indirizzo non trovato: scrivilo a mano')}})}
+const svcOf=id=>SERVIZI.find(s=>s.id===id)||{nome:id,prezzo:null,min:60};
+const toM=s=>{const[h,m]=String(s).split(':').map(Number);return h*60+m};
+const toS=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+/* giorni singoli con orario speciale: data -> [inizio,fine] oppure null (chiuso) */
+let DATE={};
+const speciale=d=>Object.prototype.hasOwnProperty.call(DATE,d);
+const orario=d=>speciale(d)?DATE[d]:ORARIO[parse(d).getDay()];
+/* un lavoro può avere più servizi: nomi uniti, durate e prezzi sommati, attrezzi senza doppioni */
+const idsOf=x=>Array.isArray(x.servizi)&&x.servizi.length?x.servizi:[x.servizio];
+const durTxt=m=>m<60?m+' min':String(Math.round(m/6)/10).replace('.',',')+' h';
+function svcInfo(x){const L=idsOf(x).map(svcOf),min=L.reduce((t,v)=>t+(v.min||60),0);return{nome:L.map(v=>v.nome).join(' + '),prezzo:L.some(v=>v.prezzo==null)?null:L.reduce((t,v)=>t+v.prezzo,0),attrezzi:[...new Set(L.flatMap(v=>v.attrezzi||[]))],min,durata:durTxt(min)}}
+const minOf=j=>+j.min||svcInfo(j).min;
+const partTag=j=>j.parte?` <span class="tag t-corso" style="vertical-align:middle">parte ${esc(j.parte)}</span>`:'';
+const priceOf=j=>j.prezzo!=null&&j.prezzo!==''?+j.prezzo:svcInfo(j).prezzo;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const tagCls=s=>({'richiesta':'t-richiesta','confermata':'t-confermata','in viaggio':'t-viaggio','in corso':'t-corso','completata':'t-completata','annullata':'t-annullata'}[s]||'');
+const tagTxt=s=>({'richiesta':'Da confermare','confermata':'Confermato','in viaggio':'In arrivo','in corso':'In corso','completata':'Completato','annullata':'Annullato'}[s]||s);
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ---------- stato ---------- */
+let S={prof:ls.get('giard-profilo',null),day:today(),draft:null,pmode:''};
+let jobs=[],ready=false,db=null,offline=false,pending=false;
+/* furgone: per ogni giorno, oggetti già caricati e oggetti aggiunti a mano */
+let carico={};
+const caricoDi=d=>({presi:[],extra:[],...(carico[d]||{})});
+async function saveCarico(d,v){carico[d]=v;render();if(db){try{await db.doc('carico/'+d).set(v)}catch{toast('Non salvato: riprova')}}else if(STANDALONE)ls.set('giard-carico',carico)}
+/* app scaricata (fuori da Claude): i dati restano salvati su questo dispositivo */
+const STANDALONE=!(window.claude&&window.claude.use);
+/* due app separate: APP_MODE='cliente' o 'titolare' (vuoto = entrambe, come dentro Claude) */
+const APP=window.APP_MODE||'';
+/* collegamento tra le due app: Firebase (si attiva solo se firebase-config.js è compilato) */
+const FBC=STANDALONE&&window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&!/INCOLLA/.test(window.FIREBASE_CONFIG.apiKey)?window.FIREBASE_CONFIG:null;
+const OWNER=String(window.EMAIL_TITOLARE||'').trim().toLowerCase();
+let FB=null,fbUser=null,occ=[],fbSubs=[];
+if(STANDALONE&&!FBC){jobs=ls.get('giard-jobs',[]);carico=ls.get('giard-carico',{});const o=ls.get('giard-orari',null);if(o){if(o.giorni)ORARIO=o.giorni;if(o.date)DATE=o.date}}
+/* ---------- account: legato all'utente con cui si è entrati (niente password da gestire) ---------- */
+let usr=null,me='',acct=null,acctReady=false,canEdit=false,out=ls.get('giard-esci',false);
+const EMPTY={nome:'',telefono:'',email:'',indirizzi:[]};
+const akey=x=>String(x||'').toLowerCase().replace(/[\s,.]+/g,' ').trim();
+/* indirizzi già usati dal cliente (il più recente per primo); converte i vecchi profili con un solo indirizzo */
+function savedAddr(){const p=prof();let L=Array.isArray(p.indirizzi)?p.indirizzi.filter(x=>x&&x.indirizzo):[];if(!L.length&&p.indirizzo)L=[{indirizzo:p.indirizzo,mappa:p.mappa||''}];return L}
+async function rememberAddr(ind,map){const a=account();if(!a||!ind)return;const old=savedAddr().find(x=>akey(x.indirizzo)===akey(ind));
+ const L=[{indirizzo:ind,mappa:map||old?.mappa||''},...savedAddr().filter(x=>akey(x.indirizzo)!==akey(ind))].slice(0,8);
+ const{indirizzo,mappa,...rest}=a;await saveAcct({...rest,indirizzi:L})}
+const account=()=>FBC?(fbUser&&!isOwner(fbUser)?acct:null):usr?acct:(S.prof&&S.prof.telefono?S.prof:null);
+const logged=()=>!!account()&&!out;
+const prof=()=>logged()?{...EMPTY,...account()}:EMPTY;
+const acctPath=()=>'data/users/'+me+'/profilo';
+const isOwner=u=>!!(u&&u.email&&OWNER&&u.email.toLowerCase()===OWNER);
+/* i clienti entrano con nome e telefono: dietro c'è un account Firebase fatto con questi due dati */
+const normNome=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const fbMail=t=>'t'+tel(t).replace(/^(\+39|0039)/,'')+'@clienti.giardiniere.app';
+const fbPass=(n,t)=>'giard:'+normNome(n)+':'+tel(t).replace(/^(\+39|0039)/,'');
+async function saveAcct(d){if(usr&&db){await db.doc(acctPath()).set(d);acct=d}else{S.prof=d;ls.set('giard-profilo',d)}out=false;ls.set('giard-esci',false)}
+async function deleteAcct(){if(FBC&&fbUser){await db.doc(acctPath()).delete();acct=null;try{await fbUser.delete()}catch{await FB.auth.signOut()}return}if(usr&&db){await db.doc(acctPath()).delete();acct=null}else{S.prof=null;try{localStorage.removeItem('giard-profilo')}catch{}}}
+
+/* ---------- archivio: db condiviso, con ripiego in memoria ---------- */
+const store={
+ async put(j){if(FB){const b=FB.fs.batch();b.set(FB.fs.doc('prenotazioni/'+j.id),j);b.set(FB.fs.doc('occupati/'+j.id),{data:j.data||'',ora:j.ora||'',min:minOf(j),stato:j.stato||''});await b.commit();if(!isOwner(fbUser)){const i=jobs.findIndex(x=>x.id===j.id);i<0?jobs.push(j):jobs[i]=j}return}if(db){await db.doc('prenotazioni/'+j.id).set(j)}else{const i=jobs.findIndex(x=>x.id===j.id);i<0?jobs.push(j):jobs[i]=j;if(STANDALONE)ls.set('giard-jobs',jobs);render()}},
+ async del(id){if(FB){const b=FB.fs.batch();b.delete(FB.fs.doc('prenotazioni/'+id));b.delete(FB.fs.doc('occupati/'+id));await b.commit();return}if(db){await db.doc('prenotazioni/'+id).delete()}else{jobs=jobs.filter(x=>x.id!==id);if(STANDALONE)ls.set('giard-jobs',jobs);render()}},
+ async patch(id,p){const j=jobs.find(x=>x.id===id);if(!j)return;const n={...j,...p,agg:Date.now()};await store.put(n)}};
+/* orari letti dall'archivio */
+function applyOrari(x){x=x||{};const g=x.giorni||null,dt=x.date||{};ORARIO=g?Object.fromEntries(Object.entries(g).filter(([k,v])=>Array.isArray(v)&&v.length===2)):{...ORARIO_BASE};DATE=Object.fromEntries(Object.entries(dt).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&(v===null||Array.isArray(v)&&v.length===2)));safeRender()}
+/* ---------- Firebase: le due app si parlano attraverso questo archivio ---------- */
+const FBV='10.12.2';
+const loadJs=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=()=>rej(new Error('rete'));document.head.appendChild(x)});
+function fbAdapter(fs){const path=p=>{const m=/^data\/users\/([^/]+)\/profilo$/.exec(p);return m?'utenti/'+m[1]:p};
+ return{doc:p=>{const d=fs.doc(path(p));return{set:v=>d.set(v),get:async()=>{const x=await d.get();return{exists:x.exists,data:()=>x.data()}},delete:()=>d.delete(),onSnapshot:(f,e)=>d.onSnapshot(x=>f({exists:x.exists,data:()=>x.data()}),e)}},collection:c=>fs.collection(path(c))}}
+async function connectFB(){
+ const timer=setTimeout(()=>{if(!ready){offline=true;ready=true;render()}},20000);
+ try{
+  const base='https://www.gstatic.com/firebasejs/'+FBV+'/';
+  await loadJs(base+'firebase-app-compat.js');await Promise.all([loadJs(base+'firebase-auth-compat.js'),loadJs(base+'firebase-firestore-compat.js')]);
+  const app=firebase.initializeApp(FBC),fs=firebase.firestore();
+  try{await fs.enablePersistence({synchronizeTabs:true})}catch{}
+  FB={auth:firebase.auth(),fs};db=fbAdapter(fs);
+  fs.doc('impostazioni/orari').onSnapshot(x=>applyOrari(x.exists?x.data():null),()=>{});
+  if(APP!=='titolare')fs.collection('occupati').onSnapshot(sn=>{occ=sn.docs.map(x=>({...x.data(),id:x.id}));safeRender()},()=>{});
+  FB.auth.onAuthStateChanged(async u=>{
+   fbSubs.forEach(f=>{try{f()}catch{}});fbSubs=[];fbUser=u;out=false;clearTimeout(timer);
+   const own=isOwner(u);canEdit=own;
+   if(own&&APP!=='cliente'){usr=null;me='';acct=null;
+    fbSubs.push(fs.collection('carico').onSnapshot(sn=>{carico=Object.fromEntries(sn.docs.map(x=>[x.id,x.data()]));safeRender()},()=>{}));
+    fbSubs.push(fs.collection('prenotazioni').onSnapshot(sn=>{jobs=sn.docs.map(x=>({...x.data(),id:x.id}));ready=true;acctReady=true;offline=false;safeRender();notifyNew()},()=>{ready=true;safeRender()}));return}
+   if(u&&!own){me=u.uid;usr={fb:true};try{const x=await fs.doc('utenti/'+u.uid).get();acct=x.exists?x.data():null}catch{acct=null}
+    fbSubs.push(fs.collection('prenotazioni').where('uid','==',u.uid).onSnapshot(sn=>{jobs=sn.docs.map(x=>({...x.data(),id:x.id}));ready=true;acctReady=true;safeRender();notifyNew()},()=>{ready=true;safeRender()}))}
+   else{me='';usr=null;acct=null;jobs=[];carico={}}
+   ready=true;acctReady=true;offline=false;safeRender()});
+ }catch(e){clearTimeout(timer);offline=true;ready=true;acctReady=true;render();toast('Connessione non riuscita: controlla internet e riapri l\'app')}
+}
+/* entrata del cliente con nome e telefono */
+async function fbLogin(nome,t){await FB.auth.signInWithEmailAndPassword(fbMail(t),fbPass(nome,t))}
+async function fbRegister(nome,t){const c=await FB.auth.createUserWithEmailAndPassword(fbMail(t),fbPass(nome,t));fbUser=c.user;me=c.user.uid;usr={fb:true}}
+function connect(){
+ if(FBC)return connectFB();
+ const timer=setTimeout(()=>{if(!ready){offline=true;ready=true;render()}},10000);
+ (window.claude?.use?window.claude.use('db'):Promise.resolve(null)).then(d=>{
+  if(!d){clearTimeout(timer);offline=true;ready=true;render();return}
+  db=d;
+  window.claude.use('assets').then(a=>{ASSETS=a||null;safeRender()}).catch(()=>{});
+  loadUser();
+  db.doc('impostazioni/orari').onSnapshot(sn=>applyOrari(sn.exists?sn.data():null),()=>{});
+  db.collection('carico').onSnapshot(sn=>{carico=Object.fromEntries(sn.docs.map(x=>[x.id,x.data()]));safeRender()},()=>{});
+  db.collection('prenotazioni').onSnapshot(snap=>{
+   clearTimeout(timer);jobs=snap.docs.map(x=>({...x.data(),id:x.id}));ready=true;offline=false;safeRender();notifyNew()},
+   err=>{clearTimeout(timer);offline=true;ready=true;render()});
+ }).catch(()=>{clearTimeout(timer);offline=true;ready=true;render()});
+}
+async function loadUser(){try{const u=await window.claude.use('user');if(!u){acctReady=true;safeRender();return}
+ usr=u;canEdit=!!(await u.canEdit());me=await u.id();
+ if(me){const snap=await db.doc(acctPath()).get();acct=snap.exists?snap.data():null}else usr=null}catch{usr=null}acctReady=true;safeRender()}
+function safeRender(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.getElementById('app').contains(a)){pending=true;return}render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending){pending=false;safeRender()}},50));
+
+const active=j=>j.stato!=='annullata';
+const pool=()=>FB&&!isOwner(fbUser)?[...jobs,...occ.filter(o=>!jobs.some(j=>j.id===o.id))]:jobs;
+function busy(day,ora,min,skip){const a=toM(ora),b=a+min;return pool().some(j=>active(j)&&j.data===day&&j.id!==skip&&toM(j.ora)<b&&a<toM(j.ora)+minOf(j))}
+function slots(day,min){const o=orario(day);if(!o)return[];const n=new Date(),now=day===today()?n.getHours()*60+n.getMinutes():-1;const r=[];for(let t=toM(o[0]);t+min<=toM(o[1]);t+=PASSO)if(t>now)r.push(toS(t));return r}
+const freeTimes=(day,min,skip)=>slots(day,min).filter(t=>!busy(day,t,min,skip));
+function freeSlot(from,ora,min,skip){for(let i=0;i<90;i++){const d=addDays(from,i);const f=freeTimes(d,min,skip);if(!f.length)continue;if(!ora)return{data:d,ora:f[0]};if(f.includes(ora))return{data:d,ora}}return null}
+/* ripetizione dei lavori */
+const RIP=[['','Una volta'],['1w','Ogni settimana'],['2w','Ogni 2 settimane'],['1m','Ogni mese'],['3m','Ogni 3 mesi'],['6m','Ogni 6 mesi'],['1y','Ogni anno']];
+const ripOf=j=>j.ripeti||(j.ricorrente?'2w':'');
+const ripTxt=k=>(RIP.find(x=>x[0]===k)||['',''])[1];
+function nextDate(d,k){if(k==='1w')return addDays(d,7);if(k==='2w')return addDays(d,14);const m={'1m':1,'3m':3,'6m':6,'1y':12}[k]||1,p=parse(d),t=new Date(p.getFullYear(),p.getMonth()+m,1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(p.getDate(),last));return ymd(t)}
+const GGL=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+function orarioTxt(){return [1,2,3,4,5,6,0].map(k=>`${GG[k].toLowerCase()} ${ORARIO[k]?ORARIO[k][0]+'–'+ORARIO[k][1]:'chiuso'}`).join(' · ')}
+
+/* ---------- routing ---------- */
+const route=()=>location.hash.slice(1)||'';
+addEventListener('hashchange',()=>{closeModal();render();scrollTo(0,0)});
+const go=h=>{location.hash=h};
+
+function nav(app,cur){
+ const items=app==='cliente'
+  ?[['cliente','home','Home'],['cliente-prenota','book','Prenota'],['cliente-lavori','jobs','I miei lavori'],['cliente-profilo','user','Profilo']]
+  :[['titolare','today','Agenda'],['titolare-calendario','month','Calendario'],['titolare-richieste','inbox','Richieste'],['titolare-clienti','users','Clienti'],['titolare-incassi','cash','Incassi']];
+ const nReq=jobs.filter(j=>j.stato==='richiesta').length;
+ return `<nav class="tabs" aria-label="Menu"><div style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([h,i,l])=>`<a href="#${h}" aria-label="${l}"${h===cur?' aria-current="page"':''}><span>${svg(i,24,h===cur?2.2:1.8)}</span>${h==='titolare-richieste'&&nReq?`<em>${nReq}</em>`:''}</a>`).join('')}</div></nav>`;
+}
+const offBanner=()=>offline?`<div class="banner">${STANDALONE?'Versione di prova: prenotazioni e dati sono salvati solo su questo dispositivo.':'Salvataggio condiviso non disponibile in questa visualizzazione: le prenotazioni restano solo finché la pagina è aperta.'}</div>`:'';
+
+/* ---------- render ---------- */
+function render(){
+ const r=route(),app=document.getElementById('app');
+ if(!ready){app.innerHTML='<div class="pick"><h1>Caricamento…</h1></div>';return}
+ const V={'':vPick,'cliente':vCHome,'cliente-prenota':vCBook,'cliente-lavori':vCJobs,'cliente-profilo':vCProf,'titolare':vTAgenda,'titolare-richieste':vTReq,'titolare-clienti':vTClients,'titolare-incassi':vTCash,'titolare-nuovo':vTNew,'titolare-calendario':vTCal,'cliente-inviata':vCSent}[r]||vPick;
+ if(APP&&!r.startsWith(APP)){location.replace('#'+APP);return}
+ if(FBC&&r.startsWith('titolare')&&!canEdit){app.innerHTML=vOwnerLogin();bindOwner();return}
+ const V2=!r.startsWith('titolare')||offline||canEdit||(acctReady&&!usr)?V:(acctReady?vLocked:()=>'<div class="pick"><h1>Caricamento…</h1></div>');
+ app.innerHTML=(r.startsWith('cliente')||r.startsWith('titolare')?topbar(r.startsWith('cliente')?'cliente':'titolare'):'')+V2();
+ bind();mountPlaces();
+ window.claude?.hot?.snapshot?.(()=>({S}));
+}
+
+function vPick(){return `<div class="pick">
+ <h1 style="font-size:34px">Il tuo giardiniere</h1>
+ <p class="sub" style="margin:0">Modello funzionante: le due app condividono le stesse prenotazioni. Prova a prenotare come cliente e poi apri l'app del titolare.</p>
+ <a href="#cliente">${svg('user',28)}<span class="num">App del cliente</span><span style="color:#CFE3C8">Prenota lavori, segui lo stato, rivedi lo storico</span></a>
+ <a href="#titolare" class="b">${svg('cal',28)}<span class="num">App del titolare</span><span class="sub">Agenda, richieste, clienti e incassi</span></a>
+ ${STANDALONE?`<a href="installa.html" class="btn" style="padding:0 16px;flex-direction:row;color:var(--ink);background:var(--card);border:1px solid var(--line)">${svg('plus',20,2.4)}Installa l'app sul telefono</a>`:''}
+ ${offBanner()}
+ ${canEdit||offline||(acctReady&&!usr)?`<div class="card"><b>Appuntamenti di prova</b><span class="sub">Riempie agenda, calendario, clienti e incassi con lavori inventati (passati e futuri), per orientarti. Puoi cancellarli quando vuoi: i lavori veri restano.</span>
+ <div class="grid2"><button class="btn main" id="demo-on">Carica</button><button class="btn" id="demo-off">Cancella</button></div><div class="note">${jobs.filter(j=>j.demo).length} lavori di prova presenti.</div></div>`:''}</div>`}
+/* lavori inventati per provare l'app: date relative a oggi, mai di domenica */
+function demoJobs(){
+ const C=[['Laura Rossi','333 100 0001','Via dei Pini 12, Roma'],['Marco Bianchi','333 100 0002','Via delle Rose 8, Frascati'],['Condominio Aurora (amm. Paolo Verdi)','333 100 0003','Viale dei Tigli 3, Marino'],
+  ['Giulia Neri','333 100 0004','Via Roma 15, Ciampino'],['Franco Esposito','333 100 0005','Via dei Gelsi 21, Roma'],['Anna Ricci','333 100 0006','Via Garibaldi 7, Grottaferrata']];
+ const P=[[-6,'17:00','taglio',0,'completata',{totale:35,pagamento:'Carta'}],[-5,'17:00','siepi',1,'completata',{totale:60,pagamento:'Contanti'}],[-2,'17:30','foglie',3,'completata',{totale:45}],
+  [-1,'10:00','potatura',2,'completata',{totale:180,pagamento:'Bonifico',notaCliente:'Rami secchi rimossi, consigliato trattamento in primavera'}],
+  [1,'17:00','taglio',0,'confermata',{ricorrente:true,note:'Cancello verde, citofono Rossi'}],[1,'18:30','siepi',1,'confermata',{note:'Siepe di alloro lungo la recinzione, circa 20 m'}],
+  [2,'17:00','sopralluogo',4,'richiesta',{note:'Vorrei un preventivo per rifare il prato davanti casa'}],[2,'18:00','irrigazione',3,'richiesta',{note:'Due irrigatori non partono'}],
+  [3,'17:00','foglie',5,'confermata',{}],[6,'10:00','potatura',2,'confermata',{note:'Ulivi nel cortile interno: chiedere le chiavi al portiere'}],[6,'13:00','siepi',5,'confermata',{}],
+  [6,'15:30','taglio',1,'richiesta',{}],[8,'17:00','taglio',4,'confermata',{}],[9,'17:30','irrigazione',1,'confermata',{}],[13,'10:00','potatura',3,'confermata',{}],[13,'13:00','foglie',5,'richiesta',{}]];
+ return P.map(([o,ora,sv,c,st,x],i)=>{let d=addDays(today(),o);if(parse(d).getDay()===0)d=addDays(d,o<0?-1:1);if(toM(ora)<toM('17:00'))while(parse(d).getDay()!==6)d=addDays(d,o<0?-1:1);const[nome,telefono,indirizzo]=C[c];
+  return {id:'demo-'+(i+1),demo:true,servizio:sv,data:d,ora,min:svcOf(sv).min,nome,telefono,indirizzo,mappa:mapsSearch(indirizzo),note:'',ricorrente:false,stato:st,creato:Date.now(),totale:null,pagamento:'',notaCliente:'',avviso:'',uid:'',fotos:[],...x}})}
+
+function vOwnerLogin(){const wrong=fbUser&&!isOwner(fbUser);return `<div class="pick"><span style="color:var(--green)">${svg('lock',36)}</span><h1>Area del titolare</h1>
+ <p class="sub" style="margin:0">${!OWNER?'Manca la tua email in firebase-config.js (EMAIL_TITOLARE).':wrong?'Questo account non è quello del titolare.':'Entra con l\'email e la password che hai creato su Firebase.'}</p>
+ <div class="card" style="width:100%;max-width:420px"><label class="f">Email<input class="in" id="o-mail" type="email" autocomplete="username" value="${esc(OWNER)}"></label>
+ <label class="f">Password<input class="in" id="o-pw" type="password" autocomplete="current-password"></label></div>
+ <div class="note" id="o-err" style="color:var(--red)" aria-live="polite"></div>
+ <button class="btn main" id="o-ok" style="width:100%;max-width:420px">Entra</button>
+ ${wrong?'<button class="btn" id="o-out" style="width:100%;max-width:420px">Esci da questo account</button>':''}</div>`}
+function bindOwner(){const ok=document.getElementById('o-ok'),err=document.getElementById('o-err');
+ const go2=async()=>{const m=document.getElementById('o-mail').value.trim(),pw=document.getElementById('o-pw').value;if(!m||!pw)return err.textContent='Scrivi email e password.';if(!FB)return err.textContent='Connessione in corso: riprova tra un attimo.';
+  ok.disabled=true;err.textContent='';try{await FB.auth.signInWithEmailAndPassword(m,pw)}catch(e){ok.disabled=false;err.textContent=e&&e.code==='auth/network-request-failed'?'Nessuna connessione: controlla internet.':'Email o password non corrette.'}};
+ ok.onclick=go2;document.getElementById('o-pw').onkeydown=e=>{if(e.key==='Enter')go2()};
+ const o=document.getElementById('o-out');if(o)o.onclick=()=>FB.auth.signOut()}
+function vLocked(){return `<div class="pick"><span style="color:var(--green)">${svg('lock',36)}</span><h1>Area riservata al titolare</h1><p class="sub" style="margin:0">Agenda, richieste, clienti e incassi si aprono solo per chi gestisce l'attività.</p><a class="btn main" href="#cliente">Vai all'app del cliente</a></div>`}
+const needLogin=(t,cur)=>`<main><h1 style="font-size:26px">${t}</h1><div class="hero"><h2>Accedi o registrati</h2><div class="sub">Serve un account per prenotare e seguire i tuoi lavori. Ci vuole un minuto.</div><a class="btn main" href="#cliente-profilo">Accedi o registrati</a></div></main>${nav('cliente',cur)}`;
+/* l'indirizzo scritto diventa da solo un collegamento a Google Maps */
+/* indirizzo completo = via + numero civico + città, in qualsiasi forma (virgole e maiuscole non contano) */
+function addrOk(a){const t=String(a||'').replace(/\s+/g,' ').trim(),m=t.match(/^(.*?[a-zà-ù].*?\s\d+\s?[a-z]?(?:\/\d+)?)\b[\s,]*(.*)$/i);
+ if(m&&/[a-zà-ù]{2,}/i.test(m[2]))return true;return /\d/.test(t)&&t.split(',').filter(x=>/[a-zà-ù]{2,}/i.test(x)).length>=2}
+const geo=a=>!String(a||'').trim()?['t-richiesta','Scrivi via, numero civico e città']:addrOk(a)?['t-confermata','Collegato a Google Maps']:[/\d/.test(a)?'t-richiesta':'t-richiesta',/\d/.test(a)?'Aggiungi la città dopo il numero':'Aggiungi il numero civico e la città'];
+/* ----- CLIENTE ----- */
+function myJobs(){if(!logged())return[];const t=tel(prof().telefono);return jobs.filter(j=>(me&&j.uid===me)||(t&&tel(j.telefono)===t))}
+function vCHome(){
+ const mine=myJobs().filter(j=>active(j)&&j.stato!=='completata').sort((a,b)=>(a.data+a.ora).localeCompare(b.data+b.ora));
+ const next=mine[0],ric=myJobs().find(j=>ripOf(j)&&active(j)&&j.stato!=='completata');
+ const nome=prof().nome?prof().nome.split(' ')[0]:'';
+ return `<main>
+ <div class="top"><div><div class="sub">Benvenuto</div><h1>${nome?'Ciao, '+esc(nome):'Ciao!'}</h1></div></div>
+ ${offBanner()}
+ ${next?`<div class="hero"><div class="sub">Prossimo intervento</div><h2>${esc(svcInfo(next).nome)}</h2>
+  <div>${fmt(next.data)} · ${esc(next.ora)}</div>
+  <div class="row"><span class="grow sub">${tagTxt(next.stato)}</span><a class="btn small main" href="#cliente-lavori">Dettagli</a></div></div>`
+ :''}
+ <a class="btn main wide" href="#cliente-prenota" style="min-height:56px;font-size:16px">${svg('plus',20,2.4)}Prenota un lavoro</a>
+ <div class="lab">Servizi</div>
+ <div class="grid2">${SERVIZI.map(s=>`<button class="svc" data-svc="${s.id}"><span style="color:#2E7D46">${svg(s.ico,26)}</span><b style="font-size:14px">${s.nome}</b></button>`).join('')}</div>
+ ${ric?`<div class="card"><div class="row"><span style="color:var(--green)">${svg('swap')}</span><div class="grow"><b style="font-size:14px">${esc(svcInfo(ric).nome)} ricorrente</b><div class="note">${ripTxt(ripOf(ric))}, il prossimo si crea da solo</div></div><span class="tag t-confermata">Attivo</span></div></div>`:''}
+ </main>${nav('cliente','cliente')}`}
+
+function draftInit(owner){if(!S.draft||S.draft.owner!==owner)S.draft={owner,servizi:['taglio'],data:freeSlot(addDays(today(),1),null,60)?.data||addDays(today(),1),ora:'',nome:owner?'':prof().nome,telefono:owner?'':prof().telefono,indirizzo:owner?'':(savedAddr()[0]?.indirizzo||''),mappa:owner?'':(savedAddr()[0]?.mappa||''),note:'',ripeti:'',fotos:[]}}
+function bookForm(owner){
+ draftInit(owner);const D=S.draft,s=svcInfo(D);
+ const days=[];for(let i=owner?0:1;days.length<12&&i<90;i++){const d=addDays(today(),i);if(orario(d))days.push(d)}
+ return `
+ <div class="lab">1 · Servizi <span style="font-weight:400">(puoi sceglierne più di uno)</span></div>
+ <div class="wrap">${SERVIZI.map(x=>`<button class="chip" data-svcpick="${x.id}" aria-pressed="${idsOf(D).includes(x.id)}">${idsOf(D).includes(x.id)?svg('ok',14,3)+' ':''}${x.nome}</button>`).join('')}</div>
+ ${idsOf(D).length>1?`<div class="note">${idsOf(D).length} servizi nello stesso intervento · durata totale circa ${s.durata}</div>`:''}
+ <div class="lab">2 · Giorno</div>
+ <div class="days">${days.map(d=>{const o=orario(d),corto=!o||toM(o[1])-toM(o[0])<s.min,full=!freeTimes(d,s.min).length;const p=parse(d);return `<button class="day" data-f="data" data-v="${d}" aria-pressed="${D.data===d}" ${full?'disabled style="opacity:.45"':''}><small>${GG[p.getDay()]}</small><b>${p.getDate()}</b><small>${corto?'non basta':full?'pieno':MM[p.getMonth()]}</small></button>`}).join('')}</div>
+ ${s.min>210?`<div class="note">Con questi servizi (circa ${s.durata}) il lavoro si può fare solo di sabato: nei giorni feriali l'orario 17:00–20:30 non basta.</div>`:''}
+ <div class="lab">3 · Orario disponibile</div>
+ ${slots(D.data,s.min).length?`<div class="grid3">${slots(D.data,s.min).map(o=>{const b=busy(D.data,o,s.min);return `<button class="chip" data-f="ora" data-v="${o}" aria-pressed="${D.ora===o}" ${b?'disabled aria-label="'+o+' occupato"':''}>${o}</button>`}).join('')}</div>`:`<div class="empty">Nessun orario in questo giorno.</div>`}
+ <div class="note">${orarioTxt()}. Per «${esc(s.nome)}» (${s.durata}) mostriamo solo gli orari liberi che permettono di finire entro la chiusura.</div>
+ ${owner?`<div class="lab">4 · Cliente</div>
+ <label class="f">Nome e cognome<input class="in" id="b-nome" data-f="nome" value="${esc(D.nome)}" autocomplete="name"></label>
+ <label class="f">Telefono<input class="in" id="b-tel" data-f="telefono" value="${esc(D.telefono)}" type="tel" autocomplete="tel"></label>`:''}
+ <div class="lab">${owner?'5':'4'} · Indirizzo del giardino</div>
+ ${!owner&&savedAddr().length?`<div class="lab">Indirizzi già usati</div><div class="wrap">${savedAddr().map((x,i)=>`<button class="chip" data-addr="${i}" aria-pressed="${akey(D.indirizzo)===akey(x.indirizzo)}" style="text-align:start;display:inline-flex;align-items:center;gap:6px">${svg('pin',16)}<span>${esc(x.indirizzo)}${x.mappa?' · con posizione':''}</span></button>`).join('')}</div><div class="note">Oppure scrivine uno nuovo qui sotto: lo ricorderemo per la prossima volta.</div>`:''}
+ <div class="card" style="gap:10px">
+ <div id="b-pac" style="display:none;flex-direction:column;gap:4px"><span class="lab">Cerca su Google Maps</span></div>
+ <label class="f">${PAC?'Indirizzo scelto (puoi correggerlo)':'Via, numero civico e città'}<input class="in" id="b-ind" data-f="indirizzo" value="${esc(D.indirizzo)}" autocomplete="street-address" placeholder="Es. via Adriatica 35 Montalto di Castro"></label>
+ <div class="row" style="flex-wrap:wrap;gap:8px"><span style="color:var(--green)">${svg('pin',20)}</span><span class="tag ${geo(D.indirizzo)[0]}" id="b-geo" aria-live="polite">${geo(D.indirizzo)[1]}</span><a id="b-map-open" href="${esc(mapsSearch(D.indirizzo))}" target="_blank" rel="noopener" style="margin-inline-start:auto;font-size:14px;font-weight:600">Controlla su Google Maps</a></div>
+ <div class="note">Il giardiniere riceve l'indirizzo già collegato alla mappa e con un tocco ha il percorso.</div></div>
+ ${true?`<div class="card" style="gap:10px"><div class="row"><span style="color:var(--green)">${svg('cam')}</span><b class="grow" style="font-size:15px">Foto del giardino</b></div>
+ ${(D.fotos||[]).length?`<div class="grid3">${D.fotos.map((f,i)=>`<div style="position:relative"><img src="${esc(fotoUrl(f))}" alt="Foto ${i+1}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block"><button class="btn small" data-delfoto="${i}" aria-label="Togli foto ${i+1}" style="position:absolute;top:4px;right:4px;min-height:32px;padding:0 8px;border-radius:16px">✕</button></div>`).join('')}</div>`:''}
+ ${(D.fotos||[]).length<6?`<label class="btn small" for="b-foto">${svg('cam',18)}Aggiungi foto</label><input type="file" id="b-foto" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0">`:''}
+ <div class="note">Fino a 6 foto: aiutano il giardiniere a capire il lavoro e ti mostriamo un'anteprima del risultato.</div></div>`:''}
+ <label class="f">Note (accesso, cane, misure…)<textarea class="in" id="b-note" data-f="note">${esc(D.note)}</textarea></label>
+ <div class="lab">Ripeti il lavoro</div>
+ <div class="wrap">${RIP.map(([k,t])=>`<button class="chip" data-f="ripeti" data-v="${k}" aria-pressed="${(D.ripeti||'')===k}">${t}</button>`).join('')}</div>
+ ${D.ripeti?`<div class="note">Dopo ogni intervento il prossimo viene fissato da solo, alla stessa ora se libera.</div>`:''}
+ <div class="card"><div class="row"><div class="grow"><div class="note">${esc(s.nome)} · ${D.ora?fmt(D.data)+' · '+D.ora:'scegli un orario'}</div><div class="num" style="font-size:24px">${euro(s.prezzo)}</div><div class="note" style="font-size:12px">${owner?'prezzo di listino':'prezzo indicativo'}</div></div>
+ <button class="btn main" id="b-ok">${owner?'Aggiungi':'Conferma'}</button></div></div>`}
+function vCBook(){if(!logged())return needLogin('Prenota un lavoro','cliente-prenota');return `<main><div class="top" style="justify-content:flex-start"><a class="back" href="#cliente" aria-label="Indietro">${svg('back')}</a><h1 style="font-size:24px">Prenota un lavoro</h1></div>${offBanner()}${bookForm(false)}</main>${nav('cliente','cliente-prenota')}`}
+
+function timeline(j){const k=STATI.indexOf(j.stato);const lab=['Richiesta inviata','Confermata dal giardiniere','Squadra in arrivo','Lavoro in corso','Completato'];
+ return `<div class="steps">${lab.map((l,i)=>`<div class="step ${i<k||j.stato==='completata'?'done':i===k?'now':''}"><span class="dot"></span><span>${l}</span></div>`).join('')}</div>`}
+function vCJobs(){
+ if(!logged())return needLogin('I miei lavori','cliente-lavori');
+ const m=myJobs().sort((a,b)=>(a.data+a.ora).localeCompare(b.data+b.ora));
+ const fut=m.filter(j=>active(j)&&j.stato!=='completata'),past=m.filter(j=>!active(j)||j.stato==='completata').reverse();
+ return `<main><h1 style="font-size:26px">I miei lavori</h1>${offBanner()}
+ ${fut.length?fut.map(j=>{const s=svcInfo(j);const h=(parse(j.data).getTime()+toM(j.ora)*6e4-Date.now())/36e5;return `<div class="card">
+  <div class="row"><div class="grow"><h3 style="font-size:19px">${esc(s.nome)}${partTag(j)}</h3><div class="sub">${fmt(j.data)} · ${esc(j.ora)}</div></div><span class="tag ${tagCls(j.stato)}">${tagTxt(j.stato)}</span></div>
+  ${j.avviso?`<div class="banner">${esc(j.avviso)}</div>`:''}
+  <div class="row note"><span style="color:var(--green)">${svg('pin',18)}</span><span class="grow">${esc(j.indirizzo||'Indirizzo non indicato')}</span>${mapsOk(j.mappa)?`<a href="${esc(mapLink(j.mappa))}" target="_blank" rel="noopener">Vedi su Maps</a>`:''}</div>
+  ${(j.fotos||[]).length?`<button class="btn small" data-gal="${esc(j.id)}">${svg('cam',18)}Le tue foto (${j.fotos.length})</button>`:''}
+  ${timeline(j)}
+  ${(()=>{const pr=priceOf(j),conf=j.stato!=='richiesta',txt=pr==null?'Su preventivo':pr===0?'Gratis':pr+' €';
+   return `<div class="row" style="align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:10px"><b class="num" style="font-size:22px;flex:none">${txt}</b>
+   <span class="grow note" style="text-align:end;line-height:1.35">${conf?'Prezzo confermato dal giardiniere':'Prezzo indicativo: diventa definitivo quando il giardiniere conferma, dopo aver visto la richiesta e le foto'}</span></div>`})()}
+  ${['richiesta','confermata'].includes(j.stato)?`<button class="btn small" data-cancel="${esc(j.id)}" ${h<24?'disabled':''}>Annulla prenotazione</button><div class="note">${h<24?'Mancano meno di 24 ore: per annullare chiama il giardiniere.':'Disdetta gratuita fino a 24 ore prima.'}</div>`:''}
+ </div>`}).join(''):`<div class="empty">Nessun lavoro in programma.</div>`}
+ <div class="lab">Storico</div>
+ ${past.length?past.map(j=>`<div class="card"><div class="row"><div class="grow"><b style="font-size:14px">${esc(svcInfo(j).nome)}</b><div class="note">${fmt(j.data)}${j.notaCliente?' · '+esc(j.notaCliente):''}</div></div><div style="text-align:end"><b>${j.stato==='completata'?esc(j.totale)+' €':''}</b><div class="tag ${tagCls(j.stato)}">${j.stato==='completata'?(j.pagamento?'Pagato':'Da pagare'):tagTxt(j.stato)}</div></div></div></div>`).join(''):`<div class="empty">Ancora nessun lavoro concluso.</div>`}
+ </main>${nav('cliente','cliente-lavori')}`}
+/* istruzioni per l'anteprima, una per servizio */
+const AI_FX={taglio:'mow the lawn: short, even, freshly cut green grass with clean edges',siepi:'trim the hedges: neat straight sides and a flat top, tidy shape',
+ potatura:'prune the trees and shrubs: remove dead and overgrown branches, tidy balanced shape',foglie:'remove all fallen leaves and debris from lawn, paths and flower beds',
+ irrigazione:'make the lawn and plants look healthy and well watered, evenly green',sopralluogo:''};
+const AI_IT={taglio:'prato tagliato',siepi:'siepi rifilate',potatura:'piante potate',foglie:'foglie raccolte',irrigazione:'prato e piante ben irrigati',sopralluogo:''};
+function vCSent(){const j=S.pending;if(!j)return `<main><div class="empty">Nessuna richiesta da inviare.</div><a class="btn main" href="#cliente-prenota">Prenota un lavoro</a></main>${nav('cliente','cliente-prenota')}`;
+ const f=j.fotos||[],fx=idsOf(j).filter(id=>AI_FX[id]);
+ return `<main><div class="hero" style="align-items:flex-start"><div class="sub">Ultimo passo · controlla la tua richiesta</div>
+ <h2>${esc(svcInfo(j).nome)}</h2><div>${fmt(j.data)} alle ${esc(j.ora)} · circa ${svcInfo(j).durata}</div><div><b style="font-size:20px">${euro(svcInfo(j).prezzo)}</b> <span class="sub" style="font-size:12px">prezzo indicativo, lo conferma il giardiniere</span></div><div class="sub">${esc(j.indirizzo)}${j.ripeti?' · '+ripTxt(j.ripeti).toLowerCase():''}</div>
+ ${j.note?`<div class="sub">Note: ${esc(j.note)}</div>`:''}</div>
+ ${f.length?`<div class="card"><div class="row"><span style="color:var(--amber)">${svg('cam')}</span><b class="grow">Come sarà il tuo giardino</b></div>
+  ${fx.length?`<div class="note">L'intelligenza artificiale guarda la tua foto e ti mostra il risultato a lavoro finito: ${fx.map(x=>AI_IT[x]).join(', ')}.</div>
+  ${f.length>1?`<div class="lab">Scegli la foto</div><div class="grid3">${f.map((x,i)=>`<button data-aipick="${i}" aria-pressed="${(S.aiPick||0)===i}" style="padding:0;border:3px solid ${(S.aiPick||0)===i?'var(--amber)':'transparent'};border-radius:12px;background:none;cursor:pointer" aria-label="Foto ${i+1}"><img src="${esc(fotoUrl(x))}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block"></button>`).join('')}</div>`:''}
+  <button class="btn main" id="ai-go">✨ Guarda il risultato finale</button><div id="ai-out" aria-live="polite" style="display:flex;flex-direction:column;gap:10px"></div>`
+  :'<div class="note">Per un sopralluogo non c\'è un risultato da mostrare: il giardiniere ti farà il preventivo.</div>'}</div>`
+ :`<div class="card"><b>Vuoi vedere come sarà il risultato?</b><div class="note">La prossima volta aggiungi una foto del giardino quando prenoti: l'intelligenza artificiale ti mostrerà come sarà a lavoro finito.</div></div>`}
+ <button class="btn main wide" id="send-req" style="min-height:56px;font-size:17px">Invia richiesta</button>
+ <button class="btn wide" id="cancel-req">Annulla prenotazione</button>
+ <a class="btn small" href="#cliente-prenota" style="align-self:center">Torna indietro e modifica</a>
+ </main>${nav('cliente','cliente-prenota')}`}
+async function fotoBlob(f){const u=fotoUrl(f);if(!u)throw new Error('foto');if(u.startsWith('data:')){const[h,b]=u.split(',');const bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})}const r=await fetch(u);return await r.blob()}
+const b64=bl=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(bl)});
+async function runAI(){const j=S.pending,out=document.getElementById('ai-out'),btn=document.getElementById('ai-go');if(!j||!out)return;
+ const f=(j.fotos||[])[S.aiPick||0],fx=idsOf(j).map(id=>AI_FX[id]).filter(Boolean);btn.disabled=true;out.textContent='Sto preparando l\'anteprima…';
+ try{const blob=await shrink(await fotoBlob(f),1024,.85);
+  if(GEMINI_PROXY){const prompt=`Edit this photo of a garden to show how it will look right after a professional gardener finishes the job. Keep the same camera angle, house, objects, people, light and season. Change only: ${fx.join('; ')}. Photorealistic, natural result.`;
+   const r=await fetch(GEMINI_PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await b64(blob),mime:'image/jpeg',prompt})});const d=await r.json();if(!d.image)throw new Error('vuoto');
+   out.innerHTML=`<div class="grid2"><figure style="margin:0"><img src="${esc(fotoUrl(f))}" alt="Prima" style="width:100%;border-radius:12px"><figcaption class="note">Prima</figcaption></figure><figure style="margin:0"><img id="ai-img" alt="Dopo, anteprima generata" style="width:100%;border-radius:12px"><figcaption class="note">Dopo (anteprima AI)</figcaption></figure></div><div class="note">Immagine generata dall'intelligenza artificiale: è un'idea del risultato, non una promessa.</div>`;
+   document.getElementById('ai-img').src='data:'+(String(d.mime||'image/png').replace(/[^a-z\/]/g,''))+';base64,'+String(d.image).replace(/[^A-Za-z0-9+\/=]/g,'');return}
+  const sm=await window.claude?.use?.('sample');const lim=sm?await sm.limits():null;if(!sm||!lim?.images)throw new Error('nessuna');
+  const L=idsOf(j).map(id=>svcOf(id).nome).join(', ');
+  out.textContent='';const p=document.createElement('div');p.className='banner';p.style.fontSize='15px';out.appendChild(p);
+  await sm(`Sei il giardiniere che farà questo lavoro. Guarda la foto del giardino del cliente. Lavori prenotati: ${L}. Descrivi in italiano, in 3-4 frasi semplici e concrete, come apparirà QUESTO giardino appena finito il lavoro, nominando ciò che si vede davvero nella foto (prato, siepi, alberi, vialetti...). Non inventare elementi che non si vedono. Niente prezzi, niente elenchi, niente saluti.`,{images:[blob],modelTier:'default',onText:({text})=>{p.textContent=text}});
+  const n=document.createElement('div');n.className='note';n.textContent='Anteprima a parole. Con l\'app pubblicata qui vedrai anche la foto modificata dall\'intelligenza artificiale.';out.appendChild(n)}
+ catch(e){out.textContent=e?.code==='not_granted'?'Anteprima non autorizzata.':'Anteprima non disponibile in questa versione dell\'app. Sarà attiva con l\'app pubblicata.'}finally{btn.disabled=false}}
+function vCProf(){
+ const N=c=>`<main><h1 style="font-size:26px">Profilo</h1>${offBanner()}${c}</main>${nav('cliente','cliente-profilo')}`;
+ if(usr&&!acctReady)return N('<div class="empty">Caricamento…</div>');
+ const m=S.pmode;
+ if(logged()&&m!=='modifica'){const p=prof();const ini=(p.nome||'?').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+  return N(`<div class="card"><div class="row"><div style="width:56px;height:56px;border-radius:28px;background:var(--soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px">${esc(ini)}</div><div class="grow"><h2 style="font-size:20px">${esc(p.nome)}</h2><div class="note">Account attivo</div></div></div>
+  <div class="row" style="font-size:14px"><span class="grow note">Telefono</span><b>${esc(p.telefono)}</b></div>
+  ${p.email?`<div class="row" style="font-size:14px"><span class="grow note">Email</span><b>${esc(p.email)}</b></div>`:''}
+  </div>
+  <div class="card"><div class="lab">Indirizzi salvati</div>
+  ${savedAddr().length?savedAddr().map((x,i)=>`<div class="row" style="font-size:14px"><span style="color:var(--green)">${svg('pin',18)}</span><div class="grow"><b>${esc(x.indirizzo)}</b>${mapsOk(x.mappa)?` · <a href="${esc(mapLink(x.mappa))}" target="_blank" rel="noopener">posizione</a>`:''}</div><button class="btn small" data-deladdr="${i}" aria-label="Rimuovi ${esc(x.indirizzo)}">Rimuovi</button></div>`).join(''):'<div class="note">Nessuno per ora: lo salviamo da solo quando prenoti il primo lavoro.</div>'}</div>
+  <button class="btn main" data-pm="modifica">Modifica i miei dati</button>
+  <button class="btn" id="a-out">${svg('out',20)}Esci</button>
+  <button class="btn" id="a-del" style="color:var(--red)">Elimina account</button>
+  <div class="note">I tuoi dati servono solo a gestire le prenotazioni. Uscendo, restano salvati: per rientrare tocca Accedi.</div>`)}
+ if(m==='accedi')return N(`<div class="top" style="justify-content:flex-start"><button class="back" data-pm="" aria-label="Indietro">${svg('back')}</button><h2 style="font-size:22px">Accedi</h2></div>
+  <div class="sub">Inserisci il nome e il telefono che hai usato per registrarti.</div>
+  <div class="card">
+  <label class="f">Nome e cognome<input class="in" id="l-nome" autocomplete="name"></label>
+  <label class="f">Telefono<input class="in" id="l-tel" type="tel" autocomplete="tel"></label></div>
+  <div class="note" id="l-err" style="color:var(--red)" aria-live="polite"></div>
+  <button class="btn main" id="l-ok">Accedi</button>
+  <div class="note" style="text-align:center">Non hai un account? <button class="btn small" data-pm="registra" style="display:inline-flex;margin-inline-start:6px">Registrati</button></div>`);
+ if(m==='registra'||m==='modifica'){const p=m==='modifica'?prof():{...EMPTY};
+  return N(`<div class="top" style="justify-content:flex-start"><button class="back" data-pm="" aria-label="Indietro">${svg('back')}</button><h2 style="font-size:22px">${m==='registra'?'Crea il tuo account':'Modifica i tuoi dati'}</h2></div>
+  <div class="card">
+  <label class="f">Nome e cognome *<input class="in" id="r-nome" value="${esc(p.nome)}" autocomplete="name"></label>
+  <label class="f">Telefono *<input class="in" id="r-tel" value="${esc(p.telefono)}" type="tel" autocomplete="tel"${FBC&&m==='modifica'?' readonly':''}></label>${FBC&&m==='modifica'?'<div class="note">Il telefono serve per entrare: per cambiarlo crea un nuovo account.</div>':''}
+  <label class="f">Email (facoltativa)<input class="in" id="r-mail" value="${esc(p.email)}" type="email" autocomplete="email"></label></div>
+  ${m==='registra'?'<div class="note">L\'indirizzo del giardino e la posizione li indichi quando prenoti un lavoro: l\'app li ricorda per le volte dopo.</div>':''}
+  ${m==='registra'?`<label class="row" style="font-size:14px;min-height:44px"><input type="checkbox" id="r-ok2" style="width:22px;height:22px;accent-color:#1F4D2B;flex:none">Accetto che i miei dati siano usati per gestire le prenotazioni</label>`:''}
+  <div class="note" id="r-err" style="color:var(--red)" aria-live="polite"></div>
+  <button class="btn main" id="r-save">${m==='registra'?'Registrati':'Salva modifiche'}</button>`)}
+ const has=!!account();
+ return N(`<div class="hero"><span>${svg('user',32)}</span><h2>Accedi o registrati</h2><div class="sub">Con un account prenoti in pochi tocchi, ritrovi i tuoi lavori e ricevi gli avvisi del giardiniere.</div></div>
+ ${has?`<div class="card"><b>Bentornato${account().nome?', '+esc(account().nome.split(' ')[0]):''}!</b><span class="sub">${FBC?'Sei già dentro con il tuo account.':'Hai già un account su questo profilo.'}</span><button class="btn main" id="a-in">Accedi</button></div>`
+ :`<button class="btn main" data-pm="registra">Registrati</button><button class="btn" id="a-in">Ho già un account: accedi</button>`}
+ <div class="note" id="a-msg" aria-live="polite"></div>
+ <div class="note">${FBC?'Il tuo account vale su qualsiasi telefono: per entrare bastano nome e telefono.':usr?'L\'accesso usa l\'account con cui hai aperto questa app: niente password da ricordare.':'In questa visualizzazione l\'account resta salvato solo su questo dispositivo.'}</div>`)}
+
+/* ----- TITOLARE ----- */
+function jobCard(j,full){const s=svcInfo(j);const act=[];
+ if(j.stato==='richiesta')act.push(['confermata','Conferma','main']);
+ if(j.stato==='confermata')act.push(['in viaggio','Parto','main']);
+ if(j.stato==='in viaggio')act.push(['in corso','Inizia lavoro','main']);
+ if(j.stato==='in corso')act.push(['chiudi','Chiudi lavoro','dark']);
+ const open=!['completata','annullata'].includes(j.stato);
+ return `<div class="job ${['in viaggio','in corso'].includes(j.stato)?'live':''}">
+ <div class="row"><span class="time">${esc(j.ora)}</span><div class="grow"><b style="font-size:15px">${esc(s.nome)}</b>${partTag(j)}<div class="note">${esc(j.nome)} · ${esc(j.indirizzo||'indirizzo mancante')}${ripOf(j)?' · '+ripTxt(ripOf(j)).toLowerCase()+'':''}</div>${full?`<div class="note">${fmt(j.data)} · tel. ${esc(j.telefono)}</div>`:''}${j.note?`<div class="note">Nota: ${esc(j.note)}</div>`:''}${j.stato!=='annullata'?`<div style="margin-top:6px"><a class="btn small" href="${esc(mapLink(j.mappa)||mapsSearch(j.indirizzo))}" target="_blank" rel="noopener">${svg('pin',18)}Mappa</a></div>`:''}</div><span class="tag ${tagCls(j.stato)}">${tagTxt(j.stato)}</span></div>
+ ${open?`<div class="row" style="gap:8px"><span class="grow note">Durata ${durTxt(minOf(j))} · finisce alle ${toS(toM(j.ora)+minOf(j))}</span><button class="btn small" data-dq="${esc(j.id)}" data-dv="-30" aria-label="Togli mezz'ora">− ½ h</button><button class="btn small" data-dq="${esc(j.id)}" data-dv="30" aria-label="Aggiungi mezz'ora">+ ½ h</button></div><div class="wrap">${(j.fotos||[]).length?`<button class="btn small" data-gal="${esc(j.id)}">${svg('cam',18)}Foto (${j.fotos.length})</button>`:''}${act.map(([v,l,c])=>`<button class="btn small ${c}" data-act="${v}" data-id="${esc(j.id)}">${l}</button>`).join('')}<button class="btn small" data-act="sposta" data-id="${esc(j.id)}">Sposta</button><button class="btn small" data-edit="${esc(j.id)}">Modifica</button><button class="btn small" data-split="${esc(j.id)}">Dividi in più giorni</button><button class="btn small" data-act="annullata" data-id="${esc(j.id)}">Annulla</button></div>`:''}
+ ${j.stato==='completata'?`<div class="note">Chiuso · ${esc(j.totale)} € · ${esc(j.pagamento||'da incassare')}${j.notaCliente?' · '+esc(j.notaCliente):''}</div>`:''}
+ </div>`}
+function vTAgenda(){
+ const list=jobs.filter(j=>j.data===S.day&&active(j)).sort((a,b)=>a.ora.localeCompare(b.ora));
+ const prev=list.reduce((t,j)=>t+(j.stato==='completata'?+j.totale||0:priceOf(j)||0),0);
+ const open=list.filter(j=>!['completata'].includes(j.stato));
+ const d=parse(S.day);
+ return `<div style="background:var(--greenbg);color:#fff"><div style="max-width:480px;margin:0 auto;padding:20px 18px 16px;display:flex;flex-direction:column;gap:14px">
+ <div class="row"><button class="back" data-day="-1" aria-label="Giorno prima" style="background:rgba(255,255,255,.12);border:0;color:#fff">${svg('left')}</button>
+ <div class="grow" style="text-align:center"><div style="font-size:13px;color:#CFE3C8">${S.day===today()?'Oggi':GG[d.getDay()]}</div><h1 style="font-size:24px">${d.getDate()} ${MM[d.getMonth()]} ${d.getFullYear()}</h1></div>
+ <button class="back" data-day="1" aria-label="Giorno dopo" style="background:rgba(255,255,255,.12);border:0;color:#fff">${svg('right')}</button></div>
+ <div class="grid3"><div class="stat"><div class="num">${list.length}</div><div>lavori</div></div><div class="stat"><div class="num">${list.filter(j=>j.stato==='completata').length}</div><div>completati</div></div><div class="stat"><div class="num">${prev} €</div><div>previsti</div></div></div>
+ </div></div>
+ <main style="padding-top:16px">${offBanner()}
+ <button class="btn small" data-hours style="align-self:flex-start">${svg('today',18)}Orari di lavoro</button>
+ ${S.day!==today()?`<button class="btn small" data-today>Torna a oggi</button>`:''}
+ ${open.length?`<div class="banner row"><span>${svg('rain')}</span><span class="grow">Brutto tempo? Sposta tutti i lavori ancora aperti al primo giorno libero e avvisa i clienti.</span></div><button class="btn blue" id="t-rain">Rinvia la giornata per maltempo</button>`:''}
+ ${list.length?list.map(j=>jobCard(j)).join(''):`<div class="empty">Nessun lavoro in questo giorno.</div>`}
+ <a class="btn main wide" href="#titolare-nuovo">${svg('plus',20,2.4)}Aggiungi lavoro (es. preso al telefono)</a>
+ </main>${nav('titolare','titolare')}`}
+function vTNew(){return `<main><div class="top" style="justify-content:flex-start"><a class="back" href="#titolare" aria-label="Indietro">${svg('back')}</a><h1 style="font-size:24px">Nuovo lavoro</h1></div>${bookForm(true)}</main>${nav('titolare','titolare')}`}
+function vTReq(){const r=jobs.filter(j=>j.stato==='richiesta').sort((a,b)=>(a.data+a.ora).localeCompare(b.data+b.ora));
+ return `<main><h1 style="font-size:26px">Richieste</h1><div class="sub">Prenotazioni arrivate dai clienti, da confermare.</div>${offBanner()}
+ ${r.length?r.map(j=>jobCard(j,true)).join(''):`<div class="empty">Nessuna richiesta in attesa.</div>`}
+ </main>${nav('titolare','titolare-richieste')}`}
+function vTClients(){const m={};jobs.forEach(j=>{const k=tel(j.telefono)||j.nome;(m[k]=m[k]||{nome:j.nome,tel:j.telefono,ind:j.indirizzo,n:0,spesa:0,ultimo:''});const c=m[k];c.n++;if(j.stato==='completata')c.spesa+=+j.totale||0;if(j.data>c.ultimo)c.ultimo=j.data;c.ric=c.ric||!!ripOf(j)&&active(j)});
+ const L=Object.values(m).sort((a,b)=>b.spesa-a.spesa);
+ return `<main><h1 style="font-size:26px">Clienti</h1><div class="sub">${L.length} clienti, creati in automatico dalle prenotazioni.</div>
+ ${L.length?L.map(c=>`<div class="card"><div class="row"><div class="grow"><b>${esc(c.nome)}</b><div class="note">${esc(c.ind)}</div><div class="note">Tel. ${esc(c.tel)} · ${c.n} lavori · ultimo ${fmt(c.ultimo)}</div></div><div style="text-align:end"><b class="num">${c.spesa} €</b>${c.ric?'<div class="tag t-confermata">Ricorrente</div>':''}</div></div></div>`).join(''):`<div class="empty">Nessun cliente ancora.</div>`}
+ </main>${nav('titolare','titolare-clienti')}`}
+const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const dayJobs=d=>jobs.filter(j=>j.data===d&&active(j)).sort((a,b)=>a.ora.localeCompare(b.ora));
+function vTCal(){
+ const m=S.cmonth||today().slice(0,7),[y,mo]=m.split('-').map(Number),sel=S.cday||today();
+ const pad0=(new Date(y,mo-1,1).getDay()+6)%7,n=new Date(y,mo,0).getDate();
+ const cells=[];for(let i=0;i<pad0;i++)cells.push('<span></span>');
+ for(let g=1;g<=n;g++){const d=`${y}-${pad(mo)}-${pad(g)}`,L=dayJobs(d),k=L.length,req=L.some(j=>j.stato==='richiesta'),cl=!orario(d),sp=speciale(d);
+  const done=k&&d<=today()&&L.every(j=>j.stato==='completata');
+  const bg=(k>=3?'background:var(--greenbg);color:#fff;border-color:var(--greenbg)':k?'background:var(--soft);border-color:var(--green)':cl?'opacity:.45':'')+(sp?';border:2px dashed var(--blue)':'');
+  cells.push(`<button class="cday" data-cd="${d}" aria-pressed="${d===sel}" aria-label="${fmt(d)}: ${k?k+(k>1?' lavori':' lavoro'):'nessun lavoro'}${done?', tutti completati':''}" style="${bg}"><b>${g}</b>${k?`<small>${k} lav.</small>`:''}${req?'<i></i>':''}${done?`<em aria-hidden="true">${svg('ok',10,3.4)}</em>`:''}${d===today()?'<u></u>':''}</button>`)}
+ return `<main><div class="top"><button class="back" data-cm="-1" aria-label="Mese prima">${svg('left')}</button><h1 style="font-size:24px;text-align:center" class="grow">${MESI[mo-1]} ${y}</h1><button class="back" data-cm="1" aria-label="Mese dopo">${svg('right')}</button></div>${offBanner()}
+ <style>.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal>small{text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+ .cday{position:relative;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px}
+ .cday b{font-size:16px}.cday small{font-size:10px;font-weight:600}.cday i{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:4px;background:var(--amber)}
+ .cday em{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:7px;background:#2E7D46;color:#fff;display:flex;align-items:center;justify-content:center}
+ .cday u{position:absolute;bottom:4px;width:14px;height:3px;border-radius:2px;background:var(--amber)}.cday[aria-pressed=true]{outline:3px solid var(--amber);outline-offset:1px}
+ .kit{display:flex;flex-wrap:wrap;gap:6px}.kit span{font-size:13px;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--green);font-weight:600}</style>
+ <div class="cal">${['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(x=>`<small>${x}</small>`).join('')}${cells.join('')}</div>
+ <div class="wrap note" style="gap:12px"><span><span class="tag t-confermata">1–2 lavori</span></span><span><span class="tag" style="background:var(--greenbg);color:#fff">3 o più</span></span><span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:10px;height:10px;border-radius:5px;background:var(--amber);display:inline-block"></span>Da confermare</span><span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:8px;background:#2E7D46;color:#fff;display:inline-flex;align-items:center;justify-content:center">${svg('ok',12,3.2)}</span>Giornata completata</span><span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:5px;border:2px dashed var(--blue);display:inline-block"></span>Orario speciale</span></div>
+ <button class="btn small" data-hours style="align-self:flex-start">${svg('today',18)}Orari di lavoro</button>
+ ${S.cmonth&&S.cmonth!==today().slice(0,7)?'<button class="btn small" data-cm="0">Torna a oggi</button>':''}
+ ${dayDetail(sel)}
+ </main>${nav('titolare','titolare-calendario')}`}
+function dayDetail(d){const L=dayJobs(d);
+ if(!L.length)return `<div class="card"><h2 style="font-size:20px">${fmt(d)}</h2><div class="note">Nessun lavoro in programma.</div></div><div class="card row" style="flex-direction:row;align-items:center;gap:10px"><span class="grow" style="font-size:14px">${orario(d)?'Orario '+orario(d)[0]+'–'+orario(d)[1]:'Giorno di chiusura'}${speciale(d)?' <span class="tag t-corso">speciale</span>':''}</span><button class="btn small" data-dayh="${d}">Cambia orario</button></div>`;
+ const ore=L.reduce((t,j)=>t+minOf(j),0),fine=toS(Math.max(...L.map(j=>toM(j.ora)+minOf(j))));
+ const kit=[...new Set(L.flatMap(j=>svcInfo(j).attrezzi||[]))],nf=L.reduce((t,j)=>t+(j.fotos||[]).length,0);
+ return `<div class="hero"><div class="sub">${d===today()?'Oggi':'Giorno scelto'}</div><h2>${fmt(d)}</h2><div>${L.length} ${L.length>1?'lavori':'lavoro'} · dalle ${esc(L[0].ora)} alle ${fine} · ${String(Math.round(ore/6)/10).replace('.',',')} h di lavoro</div>
+ <div class="wrap">${nf?`<button class="btn small main" data-galday="${d}">${svg('cam',18)}Foto del giorno (${nf})</button>`:''}<button class="btn small" data-openday="${d}" style="background:rgba(255,255,255,.12);border:0;color:#fff">Apri nell'agenda</button></div></div>
+ <div class="card row" style="flex-direction:row;align-items:center;gap:10px"><span class="grow" style="font-size:14px">${orario(d)?'Orario '+orario(d)[0]+'–'+orario(d)[1]:'Giorno di chiusura'}${speciale(d)?' <span class="tag t-corso">speciale</span>':''}</span><button class="btn small" data-dayh="${d}">Cambia orario</button></div>
+
+ ${furgone(d,kit)}
+ ${L.map(j=>{const s=svcInfo(j),f=j.fotos||[];return `<div class="card">
+  <div class="row"><b class="num" style="font-size:18px">${esc(j.ora)}–${toS(toM(j.ora)+minOf(j))}</b><span class="grow"></span><span class="tag ${tagCls(j.stato)}">${tagTxt(j.stato)}</span></div>
+  ${j.stato!=='completata'?`<div class="row" style="gap:8px"><span class="grow note">Durata ${durTxt(minOf(j))} · finisce alle ${toS(toM(j.ora)+minOf(j))}</span><button class="btn small" data-dq="${esc(j.id)}" data-dv="-30" aria-label="Togli mezz'ora">− ½ h</button><button class="btn small" data-dq="${esc(j.id)}" data-dv="30" aria-label="Aggiungi mezz'ora">+ ½ h</button></div>`:''}
+  <h3 style="font-size:19px">${esc(s.nome)}${partTag(j)}${ripOf(j)?` <span class="tag t-confermata" style="vertical-align:middle">${ripTxt(ripOf(j)).toLowerCase()}</span>`:''}</h3>
+  <div style="font-size:14px">${esc(j.nome)} · tel. ${esc(j.telefono)}</div>
+  <div class="row note"><span style="color:var(--green)">${svg('pin',18)}</span><span class="grow">${esc(j.indirizzo||'Indirizzo non indicato')}</span></div>
+  <div><a class="btn small" href="${esc(mapLink(j.mappa)||mapsSearch(j.indirizzo))}" target="_blank" rel="noopener">${svg('pin',18)}Mappa</a></div>
+  ${j.note?`<div class="banner" style="font-size:13px">Nota del cliente: ${esc(j.note)}</div>`:''}
+  <div class="kit">${(s.attrezzi||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+  ${f.length?`<div class="grid3">${f.slice(0,3).map((x,i)=>`<button data-gal="${esc(j.id)}" style="padding:0;border:0;background:none;cursor:pointer;position:relative" aria-label="Apri le foto di ${esc(j.nome)}"><img src="${esc(fotoUrl(x))}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block">${i===2&&f.length>3?`<span style="position:absolute;inset:0;border-radius:10px;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">+${f.length-3}</span>`:''}</button>`).join('')}</div>`:'<div class="note">Il cliente non ha mandato foto.</div>'}
+  ${j.avviso?`<div class="banner" style="font-size:13px">${esc(j.avviso)}</div>`:''}
+  <div class="wrap">${j.stato==='richiesta'?`<button class="btn small main" data-act="confermata" data-id="${esc(j.id)}">Conferma</button>`:''}${j.stato!=='completata'?`<button class="btn small blue" data-rain1="${esc(j.id)}">${svg('rain',18)}Rinvia per maltempo</button><button class="btn small" data-act="sposta" data-id="${esc(j.id)}">Sposta</button><button class="btn small" data-edit="${esc(j.id)}">Modifica</button><button class="btn small" data-split="${esc(j.id)}">Dividi in più giorni</button>`:''}</div>
+ </div>`}).join('')}`}
+function furgone(d,kit){const c=caricoDi(d),all=[...new Set([...kit,...(c.extra||[])])],n=all.filter(x=>c.presi.includes(x)).length,ok=all.length&&n===all.length;
+ return `<details class="card fur" id="fur" ${S.furOpen?'open':''} style="display:block"><summary class="row" style="cursor:pointer;list-style:none;min-height:44px"><span style="color:var(--green)">${svg('tool')}</span><b class="grow">Da caricare sul furgone</b><span class="tag ${ok?'t-completata':'t-richiesta'}">${ok?'Tutto caricato':n+' di '+all.length}</span><span class="chev" aria-hidden="true">${svg('right',18)}</span></summary>
+ <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+ <style>.ck{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;cursor:pointer;text-align:start;width:100%}
+ .fur summary::-webkit-details-marker{display:none}.fur .chev{transition:transform .2s;color:var(--mute)}.fur[open] .chev{transform:rotate(90deg)}
+ .ck .bx{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+ .ck[aria-pressed=true]{background:var(--soft);border-color:var(--green)}.ck[aria-pressed=true] .bx{background:#2E7D46;border-color:#2E7D46}.ck[aria-pressed=true] span:nth-child(2){text-decoration:line-through;color:var(--mute)}</style>
+ <div style="display:flex;flex-direction:column;gap:8px">${all.map(x=>{const on=c.presi.includes(x),ex=(c.extra||[]).includes(x)&&!kit.includes(x);return `<div class="row" style="gap:8px"><button class="ck" data-ck="${esc(x)}" data-ckd="${d}" aria-pressed="${on}"><span class="bx">${on?svg('ok',14,3.2):''}</span><span class="grow">${esc(x)}</span>${ex?'<small class="note">aggiunto</small>':''}</button>${ex?`<button class="back" data-ckdel="${esc(x)}" data-ckd="${d}" aria-label="Togli ${esc(x)}" style="flex:none">✕</button>`:''}</div>`}).join('')}</div>
+ <div class="row" style="gap:8px"><label for="ck-new" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Aggiungi un oggetto</label><input class="in grow" id="ck-new" placeholder="Aggiungi un oggetto (es. Benzina)" autocomplete="off"><button class="btn small" data-ckadd="${d}">Aggiungi</button></div>
+ ${n?`<button class="btn small" data-ckreset="${d}" style="align-self:flex-start">Togli tutte le spunte</button>`:''}</div></details>`}
+function openGallery(list,title){openModal(`<div class="row"><h2 class="grow" style="font-size:22px">${esc(title)}</h2><button class="back" data-close aria-label="Chiudi">✕</button></div>
+ ${list.map(x=>`<figure style="margin:0;display:flex;flex-direction:column;gap:6px"><img src="${esc(fotoUrl(x.f))}" alt="${esc(x.cap)}" style="width:100%;border-radius:14px;display:block"><figcaption class="note">${esc(x.cap)}</figcaption></figure>`).join('')}
+ <button class="btn" data-close>Chiudi</button>`)}
+function vTCash(){const done=jobs.filter(j=>j.stato==='completata');const mese=today().slice(0,7);
+ const tm=done.filter(j=>j.data.slice(0,7)===mese),tot=tm.reduce((t,j)=>t+(+j.totale||0),0);
+ const daInc=done.filter(j=>!j.pagamento).reduce((t,j)=>t+(+j.totale||0),0);
+ const by={};done.forEach(j=>{const k=j.pagamento||'Da incassare';by[k]=(by[k]||0)+(+j.totale||0)});
+ const mx=Math.max(1,...Object.values(by));
+ const sv={};done.forEach(j=>{const k=svcInfo(j).nome;sv[k]=(sv[k]||0)+(+j.totale||0)});const mx2=Math.max(1,...Object.values(sv));
+ return `<main><h1 style="font-size:26px">Incassi</h1>
+ <div class="grid2"><div class="card"><div class="note">Questo mese</div><div class="num" style="font-size:28px">${tot} €</div><div class="note">${tm.length} lavori chiusi</div></div>
+ <div class="card"><div class="note">Da incassare</div><div class="num" style="font-size:28px;color:var(--amberink)">${daInc} €</div><div class="note">lavori senza pagamento</div></div></div>
+ <div class="card"><div class="lab">Per metodo di pagamento</div>${Object.keys(by).length?Object.entries(by).map(([k,v])=>`<div><div class="row" style="font-size:14px"><span class="grow">${esc(k)}</span><b>${v} €</b></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join(''):'<div class="note">Nessun incasso ancora.</div>'}</div>
+ <div class="card"><div class="lab">Per servizio</div>${Object.keys(sv).length?Object.entries(sv).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><div class="row" style="font-size:14px"><span class="grow">${esc(k)}</span><b>${v} €</b></div><div class="bar"><i style="width:${v/mx2*100}%;background:var(--amber)"></i></div></div>`).join(''):'<div class="note">I lavori chiusi compariranno qui.</div>'}</div>
+ </main>${nav('titolare','titolare-incassi')}`}
+
+/* riduce la foto (lato lungo 1600 px) prima di caricarla */
+async function shrink(file,max=1600,q=.82){try{const bm=await createImageBitmap(file),k=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ return await new Promise((r,x)=>c.toBlob(b=>b?r(b):x(new Error('Foto non leggibile')),'image/jpeg',q))}catch{return file}}
+/* rinvio per maltempo: ogni lavoro va al primo giorno libero dopo, alla stessa ora se possibile; il cliente vede l'avviso */
+function rainDialog(list,day){if(!list.length)return toast('Nessun lavoro da rinviare');
+ openModal(`<h2 style="font-size:22px">${list.length>1?'Rinviare '+list.length+' lavori':'Rinviare questo lavoro'} per maltempo?</h2><div class="sub">${list.length>1?'Ognuno va':'Va'} al primo giorno libero dopo il ${fmt(day)}, alla stessa ora se possibile. Il cliente vede l'avviso nella sua app.</div>
+ ${list.map(j=>`<div class="note">${esc(j.ora)} · ${esc(svcInfo(j).nome)} · ${esc(j.nome)}</div>`).join('')}
+ <div class="grid2"><button class="btn" data-close>Indietro</button><button class="btn blue" id="r-ok">Rinvia</button></div>`);
+ document.getElementById('r-ok').onclick=async()=>{let n=0;try{for(const j of list){const f=freeSlot(addDays(day,1),j.ora,minOf(j),j.id)||freeSlot(addDays(day,1),null,minOf(j),j.id);if(f){j.data=f.data;j.ora=f.ora;await store.patch(j.id,{...f,avviso:`Rinviato per maltempo a ${fmt(f.data)} alle ${f.ora}.`});n++}}closeModal();toast(n>1?n+' lavori rinviati':'Lavoro rinviato')}catch{toast('Non salvato: riprova')}}}
+const city=a=>{const p=String(a||'').split(',').map(x=>x.trim()).filter(Boolean);return p.length>1?p[p.length-1]:(p[0]||'')};
+const meteoUrl=(d,a)=>{const p=parse(d);return 'https://www.google.com/search?q='+encodeURIComponent(`meteo ${city(a)} ${p.getDate()} ${MESI[p.getMonth()].toLowerCase()} ${p.getFullYear()}`)};
+/* ---------- controllo completo del titolare ---------- */
+const DUR=[];for(let m=30;m<=600;m+=30)DUR.push(m);
+function dayPicker(sel,from,attr,okFn){const days=[];for(let i=0;days.length<21&&i<60;i++){const d=addDays(from,i);if(orario(d))days.push(d)}if(sel&&!days.includes(sel))days.unshift(sel);
+ return `<div class="days">${days.map(d=>{const p=parse(d),ok=okFn?okFn(d):true;return `<button class="day" ${attr}="${d}" aria-pressed="${d===sel}" ${ok?'':'style="opacity:.45"'}><small>${GG[p.getDay()]}</small><b>${p.getDate()}</b><small>${ok?MM[p.getMonth()]:'pieno'}</small></button>`}).join('')}</div>`}
+function editJob(j0){const j=jobs.find(x=>x.id===j0.id)||j0;const E={servizi:[...idsOf(j)],data:j.data,ora:j.ora,min:minOf(j),note:j.note||'',prezzo:j.prezzo??''};
+ const draw=()=>{const o=orario(E.data),st=[],en=[],fuori=x=>!o||toM(x)<toM(o[0])||toM(x)>toM(o[1]);for(let t=toM(T_MIN);t<=toM(T_MAX)-30;t+=30)st.push(toS(t));
+  if(E.ora&&!st.includes(E.ora))E.ora='';if(E.ora)for(let t=toM(E.ora)+30;t<=toM(T_MAX);t+=30)en.push(toS(t));
+  const fine=E.ora?toS(toM(E.ora)+E.min):'';const clash=E.ora&&busy(E.data,E.ora,E.min,j.id);
+  openModal(`<div class="row"><h2 class="grow" style="font-size:22px">Modifica lavoro</h2><button class="back" data-close aria-label="Chiudi">✕</button></div><div class="sub">${esc(j.nome)} · ${esc(j.indirizzo||'')}</div>
+  <div class="lab">Servizi</div><div class="wrap">${SERVIZI.map(x=>`<button class="chip" data-es="${x.id}" aria-pressed="${E.servizi.includes(x.id)}">${x.nome}</button>`).join('')}</div>
+  <div class="lab">Giorno</div>${dayPicker(E.data,today(),'data-ed',d=>freeTimes(d,30,j.id).length>0)}
+  <div class="lab">Ora di inizio</div>
+  ${st.length?`<div class="grid3">${st.map(x=>{const b=busy(E.data,x,30,j.id);return `<button class="chip" data-eo="${x}" aria-pressed="${x===E.ora}" style="${b?'border-style:dashed;':''}${fuori(x)?'opacity:.6':''}">${x}</button>`}).join('')}</div>`:''}
+  ${E.ora?`<div class="lab">Ora di fine</div><div class="grid3">${en.map(x=>`<button class="chip" data-ef="${x}" aria-pressed="${x===fine}" ${fuori(x)?'style="opacity:.6"':''}>${x}</button>`).join('')}</div>
+  <div class="card row" style="flex-direction:row;align-items:center;gap:10px"><span class="grow">Durata del lavoro<br><small class="note">stima dell'app: ${svcInfo(E).durata}</small></span><button class="btn small" id="e-less" aria-label="Togli mezz'ora">− ½ h</button><b class="num" style="font-size:20px;min-width:56px;text-align:center">${durTxt(E.min)}</b><button class="btn small" id="e-more" aria-label="Aggiungi mezz'ora">+ ½ h</button></div>`:''}
+  <div class="note">Orari più chiari: fuori dal tuo orario di lavoro (${o?o[0]+'–'+o[1]:'giorno di chiusura'}). Puoi usarli lo stesso.</div>
+  <div class="note">Orari tratteggiati: in quel momento hai già un altro lavoro (puoi sceglierli lo stesso).</div>
+  ${clash?'<div class="banner" style="font-size:13px">Attenzione: in questo orario hai già un altro lavoro.</div>':''}
+  <label class="f">Prezzo concordato (€, facoltativo)<input class="in" id="e-prezzo" type="number" inputmode="decimal" value="${esc(E.prezzo)}" placeholder="${svcInfo(E).prezzo??'su preventivo'}"></label>
+  <label class="f">Note<textarea class="in" id="e-note">${esc(E.note)}</textarea></label>
+  <div class="grid2"><button class="btn" data-close>Annulla</button><button class="btn main" id="e-ok">Salva</button></div>`);
+  const q=x=>document.querySelector(x),qq=x=>document.querySelectorAll(x),keep=()=>{E.note=q('#e-note').value;E.prezzo=q('#e-prezzo').value};
+  qq('[data-es]').forEach(b=>b.onclick=()=>{keep();const id=b.dataset.es;E.servizi=E.servizi.includes(id)?E.servizi.filter(x=>x!==id):SERVIZI.map(x=>x.id).filter(x=>x===id||E.servizi.includes(x));if(!E.servizi.length)E.servizi=[id];draw()});
+  qq('[data-ed]').forEach(b=>b.onclick=()=>{keep();E.data=b.dataset.ed;draw()});
+  qq('[data-eo]').forEach(b=>b.onclick=()=>{keep();E.ora=b.dataset.eo;E.min=Math.max(30,Math.min(E.min,toM(T_MAX)-toM(E.ora)));draw()});
+  const el=q('#e-less'),em=q('#e-more');if(el)el.onclick=()=>{keep();E.min=Math.max(30,E.min-30);draw()};if(em)em.onclick=()=>{keep();if(toM(E.ora)+E.min+30>toM(T_MAX))return toast('Oltre le 22:00 non si può');E.min+=30;draw()};
+  qq('[data-ef]').forEach(b=>b.onclick=()=>{keep();E.min=toM(b.dataset.ef)-toM(E.ora);draw()});
+  q('#e-ok').onclick=async()=>{keep();if(!E.ora)return toast('Scegli l\'ora di inizio');
+   const moved=E.data!==j.data||E.ora!==j.ora,pz=String(E.prezzo).trim();
+   try{await store.patch(j.id,{servizi:[...E.servizi],servizio:E.servizi[0],min:E.min,data:E.data,ora:E.ora,note:E.note.trim(),prezzo:pz===''?null:+pz,avviso:moved?`Il giardiniere ha spostato il lavoro a ${fmt(E.data)} alle ${E.ora}.`:(j.avviso||'')});closeModal();toast('Lavoro aggiornato');checkClash(j.id)}catch{toast('Non salvato: riprova')}}};
+ draw()}
+/* lavori che si sovrappongono a questo nello stesso giorno, dopo il suo inizio */
+function clashes(j){const a=toM(j.ora),b=a+minOf(j);return jobs.filter(x=>x.id!==j.id&&x.data===j.data&&active(x)&&x.stato!=='completata'&&toM(x.ora)>=a&&toM(x.ora)<b)}
+function checkClash(id){const j=jobs.find(x=>x.id===id);if(!j)return;const C=clashes(j);if(!C.length)return;const fine=toS(toM(j.ora)+minOf(j));
+ openModal(`<h2 style="font-size:22px">Si sovrappone ad altri lavori</h2><div class="sub">${esc(svcInfo(j).nome)} ora finisce alle ${fine}. Si accavalla con:</div>
+ ${C.map(x=>`<div class="note">${esc(x.ora)} · ${esc(svcInfo(x).nome)} · ${esc(x.nome)}</div>`).join('')}
+ <button class="btn main" id="k-push">Sposta i lavori dopo per fare spazio</button>
+ <div class="note">Ogni lavoro slitta subito dopo il precedente. Se nel giorno non c'è più posto, va al primo giorno libero. I clienti vedono l'avviso.</div>
+ <button class="btn" data-close>Lascia così (sovrapposti)</button>`);
+ document.getElementById('k-push').onclick=async()=>{try{const n=await pushAfter(j);closeModal();toast(n?n+(n>1?' lavori spostati':' lavoro spostato'):'Niente da spostare')}catch{toast('Non salvato: riprova')}}}
+async function pushAfter(j){const day=j.data,o=orario(day),close=o?toM(o[1]):toM(T_MAX);let cur=toM(j.ora)+minOf(j),n=0;
+ const L=jobs.filter(x=>x.id!==j.id&&x.data===day&&active(x)&&x.stato!=='completata'&&toM(x.ora)>=toM(j.ora)).sort((a,b)=>a.ora.localeCompare(b.ora));
+ for(const x of L){const st=toM(x.ora),m=minOf(x);if(st>=cur){cur=st+m;continue}
+  if(cur+m<=close){const ora=toS(cur);x.ora=ora;await store.patch(x.id,{ora,avviso:`Il giardiniere ha spostato il lavoro alle ${ora} dello stesso giorno.`});cur+=m;n++}
+  else{const f=freeSlot(addDays(day,1),x.ora,m,x.id)||freeSlot(addDays(day,1),null,m,x.id);if(f){x.data=f.data;x.ora=f.ora;await store.patch(x.id,{...f,avviso:`Il giardiniere ha spostato il lavoro a ${fmt(f.data)} alle ${f.ora}.`});n++}}}
+ return n}
+async function quickDur(id,delta){const j=jobs.find(x=>x.id===id);if(!j)return;const m=minOf(j)+delta;if(m<30)return toast('Minimo mezz\'ora');if(toM(j.ora)+m>toM(T_MAX))return toast('Oltre le 22:00 non si può');
+ try{j.min=m;await store.patch(id,{min:m});toast('Durata: '+durTxt(m)+' · finisce alle '+toS(toM(j.ora)+m));if(delta>0)checkClash(id)}catch{toast('Non salvato: riprova')}}
+async function saveHours(){if(STANDALONE&&!db)ls.set('giard-orari',{giorni:ORARIO,date:DATE});if(db)await db.doc('impostazioni/orari').set({giorni:ORARIO,date:DATE,agg:Date.now()})}
+function dayHours(d0,back){let d=d0||addDays(today(),1);let on,a,b;const init=()=>{const o=orario(d);on=!!o;[a,b]=o?[...o]:(ORARIO_BASE[parse(d).getDay()]||['08:00','18:00'])};init();
+ const T=[];for(let t=toM(T_MIN);t<=toM(T_MAX);t+=30)T.push(toS(t));
+ const draw=()=>{const nj=jobs.filter(x=>x.data===d&&active(x)).length,w=ORARIO[parse(d).getDay()];
+  openModal(`<div class="row"><h2 class="grow" style="font-size:22px">Orario di un giorno</h2><button class="back" data-close aria-label="Chiudi">✕</button></div>
+  <label class="f">Giorno<input class="in" type="date" id="dh-d" value="${d}" min="${today()}"></label>
+  <div class="note">${GGL[parse(d).getDay()]} · orario normale: ${w?w[0]+'–'+w[1]:'chiuso'}${speciale(d)?' · ora ha un orario speciale':''}${nj?' · '+nj+(nj>1?' lavori':' lavoro')+' in programma':''}</div>
+  <label class="row" style="gap:10px;font-size:15px;min-height:44px"><input type="checkbox" id="dh-on" ${on?'checked':''} style="width:22px;height:22px;accent-color:#1F4D2B">Lavoro questo giorno</label>
+  ${on?`<div class="row" style="gap:8px"><select class="in" id="dh-a" aria-label="Inizio">${T.map(t=>`<option ${t===a?'selected':''}>${t}</option>`).join('')}</select><span>–</span><select class="in" id="dh-b" aria-label="Fine">${T.map(t=>`<option ${t===b?'selected':''}>${t}</option>`).join('')}</select></div>`:'<div class="note">I clienti non potranno prenotare in questo giorno.</div>'}
+  <div class="grid2">${speciale(d)?'<button class="btn" id="dh-reset">Torna all\'orario normale</button>':'<button class="btn" data-close>Annulla</button>'}<button class="btn main" id="dh-ok">Salva</button></div>`);
+  const q=x=>document.getElementById(x);
+  q('dh-d').onchange=e=>{if(/^\d{4}-\d\d-\d\d$/.test(e.target.value)){d=e.target.value;init();draw()}};
+  q('dh-on').onchange=e=>{on=e.target.checked;draw()};
+  if(q('dh-a')){q('dh-a').onchange=e=>a=e.target.value;q('dh-b').onchange=e=>b=e.target.value}
+  if(q('dh-reset'))q('dh-reset').onclick=async()=>{delete DATE[d];try{await saveHours();toast('Orario normale ripristinato');back?back():closeModal();render()}catch{toast('Non salvato: riprova')}};
+  q('dh-ok').onclick=async()=>{if(on&&toM(b)-toM(a)<30)return toast('La fine deve essere dopo l\'inizio');DATE[d]=on?[a,b]:null;try{await saveHours();toast('Orario del '+fmt(d)+' salvato');back?back():closeModal();render()}catch{toast('Non salvato: riprova')}}};
+ draw()}
+function editHours(){const H={};for(let k=0;k<7;k++)H[k]=ORARIO[k]?[...ORARIO[k]]:null;const T=[];for(let t=toM(T_MIN);t<=toM(T_MAX);t+=30)T.push(toS(t));
+ const sel=(k,i)=>`<select class="in" data-hk="${k}" data-hi="${i}" aria-label="${GGL[k]} ${i?'fine':'inizio'}">${T.map(t=>`<option ${H[k][i]===t?'selected':''}>${t}</option>`).join('')}</select>`;
+ const draw=()=>{openModal(`<div class="row"><h2 class="grow" style="font-size:22px">Orari di lavoro</h2><button class="back" data-close aria-label="Chiudi">✕</button></div>
+ <div class="sub">Valgono per le prenotazioni dei clienti. Tu puoi sempre spostare i lavori anche fuori orario.</div>
+ <div class="lab">Settimana tipo</div>
+ ${[1,2,3,4,5,6,0].map(k=>`<div class="card" style="gap:8px"><div class="row"><b class="grow">${GGL[k]}</b><label class="row" style="gap:8px;font-size:14px;min-height:44px"><input type="checkbox" data-hon="${k}" ${H[k]?'checked':''} style="width:22px;height:22px;accent-color:#1F4D2B">Lavoro</label></div>
+ ${H[k]?`<div class="row" style="gap:8px">${sel(k,0)}<span>–</span>${sel(k,1)}</div>`:'<div class="note">Chiuso</div>'}</div>`).join('')}
+ <div class="lab">Giorni singoli</div>
+ ${Object.keys(DATE).filter(d=>d>=today()).sort().map(d=>`<div class="card row" style="flex-direction:row;align-items:center;gap:10px"><span class="grow"><b>${fmt(d)}</b><br><span class="note">${DATE[d]?DATE[d][0]+'–'+DATE[d][1]:'chiuso'}</span></span><button class="btn small" data-hday="${d}">Modifica</button></div>`).join('')||'<div class="note">Nessun giorno speciale. Usali per lavorare un giorno che di solito è chiuso, chiudere un giorno, o cambiare l\'orario di una sola data.</div>'}
+ <button class="btn" data-hday="">+ Aggiungi un giorno singolo</button>
+ <div class="grid2"><button class="btn" data-close>Annulla</button><button class="btn main" id="h-ok">Salva orari</button></div>`);
+ document.querySelectorAll('[data-hday]').forEach(b=>b.onclick=()=>dayHours(b.dataset.hday||'',editHours));
+ document.querySelectorAll('[data-hon]').forEach(c=>c.onchange=()=>{const k=c.dataset.hon;H[k]=c.checked?(ORARIO_BASE[k]?[...ORARIO_BASE[k]]:['08:00','18:00']):null;draw()});
+ document.querySelectorAll('[data-hk]').forEach(x=>x.onchange=()=>{H[x.dataset.hk][+x.dataset.hi]=x.value});
+ document.getElementById('h-ok').onclick=async()=>{for(const k in H)if(H[k]&&toM(H[k][1])-toM(H[k][0])<30)return toast(GGL[k]+': la fine deve essere dopo l\'inizio');
+  const g={};for(const k in H)if(H[k])g[k]=H[k];ORARIO=g;try{await saveHours();closeModal();toast('Orari salvati');render()}catch{toast('Non salvato: riprova')}}};
+ draw()}
+function splitJob(j0){const j=jobs.find(x=>x.id===j0.id)||j0,tot=minOf(j);if(tot<60)return toast('Il lavoro è troppo corto per essere diviso');
+ const half=Math.max(30,Math.min(tot-30,Math.round(tot/60)*30));
+ const P=[{data:j.data,ora:j.ora,min:half}];
+ const startsOf=d=>{const o=orario(d),r=[];if(o)for(let t=toM(o[0]);t<=toM(o[1])-30;t+=30)r.push(toS(t));return r};
+ const endsOf=(d,st)=>{const o=orario(d),r=[];const c=o?toM(o[1]):toM(T_MAX);for(let t=toM(st)+30;t<=c;t+=30)r.push(toS(t));return r};
+ const others=i=>P.filter((_,k)=>k!==i);
+ const clash=(i)=>{const p=P[i],a=toM(p.ora),b=a+p.min;return busy(p.data,p.ora,p.min,j.id)||others(i).some(q=>q.data===p.data&&toM(q.ora)<b&&a<toM(q.ora)+q.min)};
+ const addPart=()=>{const done=P.reduce((t,p)=>t+p.min,0),rest=Math.max(30,tot-done);let d=addDays(P[P.length-1].data,1);
+  for(let i=0;i<60;i++){const st=startsOf(d).find(x=>!busy(d,x,30,j.id)&&!P.some(q=>q.data===d));if(st){const o=orario(d),m=Math.max(30,Math.min(rest,toM(o[1])-toM(st)));P.push({data:d,ora:st,min:m});return}d=addDays(d,1)}toast('Nessun giorno libero trovato')};
+ addPart();
+ const draw=()=>{const done=P.reduce((t,p)=>t+p.min,0),diff=done-tot;
+  openModal(`<div class="row"><h2 class="grow" style="font-size:22px">Dividi in più giorni</h2><button class="back" data-close aria-label="Chiudi">✕</button></div>
+  <div class="sub">${esc(svcInfo(j).nome)} · ${esc(j.nome)} · in tutto ${durTxt(tot)}</div>
+  ${P.map((p,i)=>{const o=orario(p.data),st=startsOf(p.data),en=endsOf(p.data,p.ora),fine=toS(toM(p.ora)+p.min);return `<div class="card" style="gap:10px">
+   <div class="row"><b class="grow">Giorno ${i+1}${i===0?' (quello prenotato)':''}</b>${i>0?`<button class="btn small" data-prm="${i}" aria-label="Togli il giorno ${i+1}">Togli</button>`:''}</div>
+   ${dayPicker(p.data,i===0?today():today(),'data-pd'+i,d=>!!orario(d))}
+   <div class="note">${o?`Orario di questo giorno: ${o[0]}–${o[1]}`:'Giorno di chiusura: scegline un altro'}</div>
+   ${o?`<div class="lab">Inizio</div><div class="grid3">${st.map(x=>`<button class="chip" data-ps="${i}|${x}" aria-pressed="${x===p.ora}" ${busy(p.data,x,30,j.id)?'style="border-style:dashed"':''}>${x}</button>`).join('')}</div>
+   <div class="lab">Fine</div><div class="grid3">${en.map(x=>`<button class="chip" data-pf="${i}|${x}" aria-pressed="${x===fine}">${x}</button>`).join('')}</div>
+   <div class="row" style="font-size:14px"><span class="grow">Dalle ${esc(p.ora)} alle ${fine}</span><b>${durTxt(p.min)}</b></div>
+   ${clash(i)?'<div class="banner" style="font-size:13px">In questo orario c\'è già un altro lavoro.</div>':''}`:''}</div>`}).join('')}
+  <button class="btn" id="s-add">+ Aggiungi un altro giorno</button>
+  <div class="card row" style="flex-direction:row;align-items:center;gap:10px"><span class="grow">Pianificate ${durTxt(done)} su ${durTxt(tot)}</span>${diff<0?`<span class="tag t-richiesta">mancano ${durTxt(-diff)}</span>`:diff>0?`<span class="tag t-corso">${durTxt(diff)} in più</span>`:'<span class="tag t-completata">tutto coperto</span>'}</div>
+  <div class="note">Puoi pianificare più o meno ore della stima: il lavoro avrà la durata che decidi tu. Il cliente vede tutte le parti con i relativi avvisi.</div>
+  <div class="grid2"><button class="btn" data-close>Annulla</button><button class="btn main" id="s-ok">Salva ${P.length} giorni</button></div>`);
+  const sheet=document.getElementById('sheet'),y=sheet.scrollTop;
+  sheet.querySelectorAll('.days').forEach(r=>{const b=r.querySelector('[aria-pressed="true"]');if(b)r.scrollLeft=b.offsetLeft-r.offsetLeft-r.clientWidth/2+b.offsetWidth/2});
+  document.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>{P.splice(+b.dataset.prm,1);redraw()});
+  P.forEach((p,i)=>document.querySelectorAll('[data-pd'+i+']').forEach(b=>b.onclick=()=>{p.data=b.getAttribute('data-pd'+i);const st=startsOf(p.data);if(!st.includes(p.ora))p.ora=st[0]||p.ora;const o=orario(p.data);if(o)p.min=Math.max(30,Math.min(p.min,toM(o[1])-toM(p.ora)));redraw()}));
+  document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const[i,x]=b.dataset.ps.split('|'),p=P[+i];p.ora=x;const o=orario(p.data);p.min=Math.max(30,Math.min(p.min,(o?toM(o[1]):toM(T_MAX))-toM(x)));redraw()});
+  document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{const[i,x]=b.dataset.pf.split('|'),p=P[+i];p.min=toM(x)-toM(p.ora);redraw()});
+  document.getElementById('s-add').onclick=()=>{addPart();redraw(true)};
+  document.getElementById('s-ok').onclick=async()=>{if(P.some(p=>!orario(p.data)))return toast('C\'è un giorno di chiusura: cambialo');
+   const g=j.gruppo||j.id,base=Math.max(jobs.filter(x=>x.gruppo===g).length,1),rip=ripOf(j);
+   try{await store.patch(j.id,{data:P[0].data,ora:P[0].ora,min:P[0].min,gruppo:g,parte:j.parte||'1',ripeti:P.length>1?'':rip,ricorrente:P.length>1?false:!!rip,avviso:P[0].data!==j.data||P[0].ora!==j.ora?`Il giardiniere ha spostato il lavoro a ${fmt(P[0].data)} alle ${P[0].ora}.`:(j.avviso||'')});
+    for(let k=1;k<P.length;k++){const p=P[k],last=k===P.length-1;await store.put({...j,id:uid(),data:p.data,ora:p.ora,min:p.min,gruppo:g,parte:String(base+k),ripeti:last?rip:'',ricorrente:last&&!!rip,stato:j.stato==='richiesta'?'richiesta':'confermata',totale:null,pagamento:'',notaCliente:'',creato:Date.now(),avviso:`Il lavoro continua ${fmt(p.data)} dalle ${p.ora} alle ${toS(toM(p.ora)+p.min)}.`})}
+    closeModal();toast(P.length>1?`Lavoro diviso in ${P.length} giorni`:'Lavoro aggiornato')}catch{toast('Non salvato: riprova')}};
+  function redraw(bottom){draw();const sh=document.getElementById('sheet');sh.scrollTop=bottom?sh.scrollHeight:y}};
+ draw()}
+/* ---------- notifiche ---------- */
+const curApp=()=>route().startsWith('cliente')?'cliente':route().startsWith('titolare')?'titolare':'';
+const nOn=a=>!!ls.get('giard-notif-'+a,false);
+const sig=j=>[j.stato,j.avviso||'',j.data,j.ora].join('|');
+function feed(a){const L=a==='cliente'?myJobs():jobs.filter(j=>j.stato==='richiesta'||(j.stato==='annullata'&&j.uid));return L.slice().sort((x,y)=>(y.agg||y.creato||0)-(x.agg||x.creato||0))}
+const seenMap=a=>ls.get('giard-visti-'+a,{});
+const unread=a=>{const m=seenMap(a);return feed(a).filter(j=>m[j.id]!==sig(j))};
+function nText(j,a){const s=svcInfo(j).nome,q=`${fmt(j.data)} alle ${j.ora}`;
+ if(a==='titolare')return j.stato==='annullata'?`${j.nome} ha annullato: ${s} del ${q}`:`Nuova richiesta da ${j.nome}: ${s}, ${q}`;
+ if(j.avviso)return `${s}: ${j.avviso}`;
+ return {'richiesta':`Richiesta inviata: ${s}, ${q}. Aspetta la conferma.`,'confermata':`Confermato: ${s}, ${q}`,'in viaggio':`La squadra sta arrivando per ${s}`,'in corso':`Lavoro iniziato: ${s}`,'completata':`Lavoro completato: ${s}${j.totale?' · '+j.totale+' €':''}`,'annullata':`Annullato: ${s} del ${q}`}[j.stato]||s}
+function topbar(a){const on=nOn(a),n=on?unread(a).length:0;
+ return `<div class="topbar"><div><span style="color:var(--green)">${svg(a==='cliente'?'leaf':'today',22)}</span><b class="grow" style="font-size:15px">${a==='cliente'?'Il tuo giardiniere':'Area titolare'}</b>
+ <button class="bell ${on?'on':'off'}" id="bell" aria-label="${on?'Notifiche'+(n?', '+n+' nuove':''):'Attiva notifiche'}">${svg('bell',20)}${on?'':'Attiva notifiche'}${n?`<em>${n}</em>`:''}</button>${a==='titolare'&&FB&&canEdit?`<button class="bell off" id="o-exit" aria-label="Esci dall'area titolare">${svg('out',20)}</button>`:''}</div></div>`}
+let lastN=null;
+function notifyNew(){const a=curApp();if(!a||!nOn(a))return;const n=unread(a).length;if(lastN!==null&&n>lastN){const t=nText(unread(a)[0],a);toast('🔔 '+t);try{if(window.Notification&&Notification.permission==='granted')new Notification('Il tuo giardiniere',{body:t})}catch{}}lastN=n}
+function openBell(){const a=curApp();if(!a)return;
+ if(!nOn(a)){openModal(`<span style="color:var(--amber)">${svg('bell',36)}</span><h2 style="font-size:22px">Resta aggiornato</h2>
+  <div class="sub">${a==='cliente'?'Ti avvisiamo quando il giardiniere conferma, sposta o rinvia un lavoro per maltempo, quando la squadra sta arrivando e quando il lavoro è finito.':'Ti avvisiamo quando arriva una nuova richiesta di lavoro e quando un cliente annulla una prenotazione.'}</div>
+  <button class="btn main" id="n-on">${svg('bell',20)}Attiva notifiche</button><button class="btn" data-close>Non ora</button>`);
+  document.getElementById('n-on').onclick=async()=>{ls.set('giard-notif-'+a,true);lastN=unread(a).length;try{if(window.Notification&&Notification.permission==='default')await Notification.requestPermission()}catch{}closeModal();toast('Notifiche attivate');render()};return}
+ const U=new Set(unread(a).map(j=>j.id)),F=feed(a).slice(0,30);
+ openModal(`<div class="row"><h2 class="grow" style="font-size:22px">Notifiche</h2><button class="back" data-close aria-label="Chiudi">✕</button></div>
+ ${F.length?F.map(j=>`<button class="nitem ${U.has(j.id)?'new':''}" data-ngo="${esc(j.id)}"><span style="color:${U.has(j.id)?'var(--amberink)':'var(--green)'}">${svg('bell',20)}</span><span class="grow" style="font-size:14px">${esc(nText(j,a))}${U.has(j.id)?' <b style="color:var(--amberink)">· nuova</b>':''}</span></button>`).join(''):'<div class="empty">Nessuna notifica per ora.</div>'}
+ <button class="btn small" id="n-off" style="align-self:flex-start">Disattiva notifiche</button>`);
+ const m=seenMap(a);feed(a).forEach(j=>m[j.id]=sig(j));ls.set('giard-visti-'+a,m);lastN=0;
+ document.querySelectorAll('[data-ngo]').forEach(b=>b.onclick=()=>{const j=jobs.find(x=>x.id===b.dataset.ngo);closeModal();if(a==='cliente')go('cliente-lavori');else{if(j){S.cday=j.data;S.cmonth=j.data.slice(0,7)}go(j&&j.stato==='richiesta'?'titolare-richieste':'titolare-calendario')}});
+ document.getElementById('n-off').onclick=()=>{ls.set('giard-notif-'+a,false);closeModal();toast('Notifiche disattivate');render()};
+ const bb=document.querySelector('#bell em');if(bb)bb.remove()}
+/* ---------- modale ---------- */
+function openModal(h){document.getElementById('sheet').innerHTML=h;document.getElementById('modal').classList.add('on');document.querySelector('#sheet button, #sheet input')?.focus()}
+function closeModal(){document.getElementById('modal').classList.remove('on')}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+function closeJob(j){const s=svcInfo(j);openModal(`<h2 style="font-size:22px">Chiudi lavoro</h2><div class="sub">${esc(s.nome)} · ${esc(j.nome)}</div>
+ <label class="f">Totale (€)<input class="in" id="c-tot" type="number" inputmode="decimal" value="${j.gruppo?'':(priceOf(j)??'')}"></label>
+ <label class="f">Nota per il cliente<textarea class="in" id="c-nota" placeholder="Es. irrigatore zona sud da controllare"></textarea></label>
+ <div class="lab">Pagamento</div><div class="grid3">${['Carta','Contanti','Bonifico'].map(p=>`<button class="chip" data-pay="${p}" aria-pressed="false">${p}</button>`).join('')}</div>
+ ${j.gruppo?'<div class="note">Lavoro diviso in più parti: metti il totale solo sull\'ultima parte che chiudi.</div>':''}
+ <div class="note">Nessuna scelta = resta "da incassare".${ripOf(j)?' Il prossimo intervento ('+ripTxt(ripOf(j)).toLowerCase()+') viene creato da solo.':''}</div>
+ <div class="grid2"><button class="btn" data-close>Indietro</button><button class="btn main" id="c-ok">Chiudi lavoro</button></div>
+ <button class="btn" id="c-split">Non ho finito: continuo un altro giorno</button>`);
+ document.getElementById('c-split').onclick=()=>splitJob(j);
+ let pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{pay=pay===b.dataset.pay?'':b.dataset.pay;document.querySelectorAll('[data-pay]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pay===pay))});
+ document.getElementById('c-ok').onclick=async()=>{const tot=+document.getElementById('c-tot').value||0;
+  try{await store.patch(j.id,{stato:'completata',totale:tot,pagamento:pay,notaCliente:document.getElementById('c-nota').value.trim(),avviso:''});
+  if(ripOf(j)){const nd=nextDate(j.data,ripOf(j)),f=freeSlot(nd,j.ora,minOf(j))||freeSlot(nd,null,minOf(j));if(f)await store.put({...j,id:uid(),...f,stato:'confermata',totale:null,pagamento:'',notaCliente:'',avviso:'',creato:Date.now()})}
+  closeModal();toast('Lavoro chiuso'+(ripOf(j)?' e prossimo intervento creato':''))}catch{toast('Non salvato: riprova')}}}
+function moveJob(j){let day=j.data,ora=j.ora;
+ const draw=()=>{const days=[];for(let i=0;days.length<10&&i<90;i++){const d=addDays(today(),i);if(orario(d))days.push(d)}
+  openModal(`<h2 style="font-size:22px">Sposta lavoro</h2><div class="sub">${esc(svcInfo(j).nome)} · ${esc(j.nome)}</div>
+  <div class="days">${days.map(d=>{const p=parse(d);return `<button class="day" data-md="${d}" aria-pressed="${d===day}"><small>${GG[p.getDay()]}</small><b>${p.getDate()}</b><small>${MM[p.getMonth()]}</small></button>`}).join('')}</div>
+  ${slots(day,minOf(j)).length?`<div class="grid3">${slots(day,minOf(j)).map(o=>`<button class="chip" data-mo="${o}" aria-pressed="${o===ora}" ${busy(day,o,minOf(j),j.id)?'disabled':''}>${o}</button>`).join('')}</div>`:'<div class="empty">Chiuso in questo giorno.</div>'}
+  <div class="note">${orarioTxt()}</div>
+  <div class="grid2"><button class="btn" data-close>Indietro</button><button class="btn main" id="m-ok">Sposta e avvisa</button></div>`);
+  document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{day=b.dataset.md;if(!freeTimes(day,minOf(j),j.id).includes(ora))ora='';draw()});
+  document.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{ora=b.dataset.mo;draw()});
+  document.getElementById('m-ok').onclick=async()=>{if(!ora)return toast('Scegli un orario');try{await store.patch(j.id,{data:day,ora,avviso:`Spostato a ${fmt(day)} alle ${ora}.`});closeModal();toast('Lavoro spostato, il cliente lo vede nella sua app')}catch{toast('Non salvato: riprova')}}};
+ draw()}
+
+/* ---------- eventi ---------- */
+function bind(){
+ const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+ $$('[data-svc]').forEach(b=>b.onclick=()=>{draftInit(false);S.draft.servizi=[b.dataset.svc];go('cliente-prenota')});
+ $$('[data-svcpick]').forEach(b=>b.onclick=()=>{const D=S.draft,id=b.dataset.svcpick,L=idsOf(D);D.servizi=L.includes(id)?L.filter(x=>x!==id):SERVIZI.map(x=>x.id).filter(x=>x===id||L.includes(x));if(!D.servizi.length){D.servizi=[id];toast('Scegli almeno un servizio')}delete D.servizio;const mn=svcInfo(D).min;if(D.ora&&!freeTimes(D.data,mn).includes(D.ora))D.ora='';if(!freeTimes(D.data,mn).length){const f=freeSlot(D.owner?today():addDays(today(),1),null,mn);if(f){D.data=f.data;D.ora=''}}render()});
+ $$('button[data-f]').forEach(b=>b.onclick=()=>{const D=S.draft;D[b.dataset.f]=b.dataset.v;if(D.ora&&!freeTimes(D.data,svcInfo(D).min).includes(D.ora))D.ora='';render()});
+ $$('input[data-f],textarea[data-f]').forEach(i=>i.oninput=()=>{S.draft[i.dataset.f]=i.type==='checkbox'?i.checked:i.value;window.claude?.hot?.snapshot?.(()=>({S}))});
+ const ok=$('#b-ok');if(ok)ok.onclick=async()=>{const D=S.draft;
+  if(!D.ora)return toast('Scegli un orario');if(!D.owner){D.nome=prof().nome;D.telefono=prof().telefono}if(!D.nome.trim()||!tel(D.telefono))return toast(D.owner?'Inserisci nome e telefono':'Completa nome e telefono nel profilo');
+  if(!D.owner&&!addrOk(D.indirizzo)&&!coords(D.mappa))return toast('Scrivi via, numero civico e città del giardino');
+  if(D.mappa&&D.mappa.trim()&&!mapsOk(D.mappa))return toast('Il link della posizione non è di Google Maps');
+  const mn=svcInfo(D).min;if(busy(D.data,D.ora,mn)||!slots(D.data,mn).includes(D.ora))return toast('Quell\'orario è appena stato preso: scegline un altro');
+  const j={id:uid(),servizio:idsOf(D)[0],servizi:[...idsOf(D)],data:D.data,ora:D.ora,nome:D.nome.trim(),telefono:D.telefono.trim(),indirizzo:D.indirizzo.trim(),note:D.note.trim(),ricorrente:!!D.ripeti,ripeti:D.ripeti||'',min:mn,fotos:(D.fotos||[]).map(f=>f.id?{id:f.id}:{data:f.data}),mappa:mapLink(D.mappa)||(D.indirizzo.trim()?mapsSearch(D.indirizzo.trim()):''),uid:D.owner?'':me,stato:D.owner?'confermata':'richiesta',creato:Date.now(),totale:null,pagamento:'',notaCliente:'',avviso:''};
+  if(!D.owner){S.pending=j;S.aiPick=0;go('cliente-inviata');return}
+  ok.disabled=true;try{await store.put(j);
+   if(false){}
+   else{S.draft=null;S.day=j.data;toast('Lavoro aggiunto in agenda');go('titolare')}}catch{ok.disabled=false;toast('Non salvato: riprova')}};
+ $$('[data-addr]').forEach(b=>b.onclick=()=>{const x=savedAddr()[+b.dataset.addr];if(!x)return;S.draft.indirizzo=x.indirizzo;S.draft.mappa=x.mappa||'';render()});
+ $$('[data-deladdr]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.deladdr,a=account();if(!a)return;const{indirizzo,mappa,...rest}=a;try{await saveAcct({...rest,indirizzi:savedAddr().filter((_,k)=>k!==i)});toast('Indirizzo rimosso');render()}catch{toast('Non riuscito: riprova')}});
+ const don=$('#demo-on');if(don)don.onclick=async()=>{don.disabled=true;try{for(const j of demoJobs())await store.put(j);toast('Appuntamenti di prova caricati');go('titolare-calendario')}catch{toast('Non riuscito: riprova')}don.disabled=false};
+ const dof=$('#demo-off');if(dof)dof.onclick=()=>{const L=jobs.filter(j=>j.demo);if(!L.length)return toast('Non ci sono lavori di prova');openModal(`<h2 style="font-size:22px">Cancellare ${L.length} lavori di prova?</h2><div class="sub">Restano solo le prenotazioni vere.</div><div class="grid2"><button class="btn" data-close>Indietro</button><button class="btn main" id="dx-ok">Cancella</button></div>`);
+  document.getElementById('dx-ok').onclick=async()=>{try{for(const j of L)await store.del(j.id);closeModal();toast('Lavori di prova cancellati')}catch{toast('Non riuscito: riprova')}}};
+ const fur=$('#fur');if(fur)fur.ontoggle=()=>{S.furOpen=fur.open};
+ $$('[data-ck]').forEach(b=>b.onclick=()=>{const d=b.dataset.ckd,x=b.dataset.ck,c=caricoDi(d);saveCarico(d,{...c,presi:c.presi.includes(x)?c.presi.filter(y=>y!==x):[...c.presi,x]})});
+ $$('[data-ckdel]').forEach(b=>b.onclick=()=>{const d=b.dataset.ckd,x=b.dataset.ckdel,c=caricoDi(d);saveCarico(d,{...c,extra:c.extra.filter(y=>y!==x),presi:c.presi.filter(y=>y!==x)})});
+ $$('[data-ckreset]').forEach(b=>b.onclick=()=>{const d=b.dataset.ckreset;saveCarico(d,{...caricoDi(d),presi:[]})});
+ const cka=$('[data-ckadd]'),ckn=$('#ck-new');if(cka&&ckn){const add=()=>{const v=ckn.value.trim().slice(0,40),d=cka.dataset.ckadd,c=caricoDi(d);if(!v)return toast('Scrivi il nome dell\'oggetto');if(!c.extra.includes(v))saveCarico(d,{...c,extra:[...c.extra,v]});ckn.value=''};cka.onclick=add;ckn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}}
+ const bl=$('#bell');if(bl)bl.onclick=openBell;
+ const oex=$('#o-exit');if(oex)oex.onclick=()=>{openModal(`<h2 style="font-size:22px">Uscire dall'area titolare?</h2><div class="sub">Per rientrare servono email e password.</div><div class="grid2"><button class="btn" data-close>Annulla</button><button class="btn main" id="ox-ok">Esci</button></div>`);document.getElementById('ox-ok').onclick=()=>{closeModal();FB.auth.signOut()}};
+ $$('[data-aipick]').forEach(b=>b.onclick=()=>{S.aiPick=+b.dataset.aipick;render()});
+ const aig=$('#ai-go');if(aig)aig.onclick=runAI;
+ const sr=$('#send-req');if(sr)sr.onclick=async()=>{const j=S.pending;if(!j)return;if(busy(j.data,j.ora,minOf(j)))return toast('Quell\'orario è appena stato preso: torna indietro e scegline un altro');
+  sr.disabled=true;try{j.creato=Date.now();await store.put(j);try{await rememberAddr(j.indirizzo,j.mappa)}catch{}S.pending=null;S.draft=null;toast('Richiesta inviata! Il giardiniere la conferma a breve');go('cliente')}catch{sr.disabled=false;toast('Non inviata: riprova')}};
+ const cr=$('#cancel-req');if(cr)cr.onclick=()=>{openModal(`<h2 style="font-size:22px">Annullare la prenotazione?</h2><div class="sub">La richiesta non verrà inviata e i dati inseriti andranno persi.</div><div class="grid2"><button class="btn" data-close>No, torna indietro</button><button class="btn main" id="cr-ok">Sì, annulla</button></div>`);
+  document.getElementById('cr-ok').onclick=()=>{S.pending=null;S.draft=null;closeModal();toast('Prenotazione annullata');go('cliente')}};
+ $$('[data-dq]').forEach(b=>b.onclick=()=>quickDur(b.dataset.dq,+b.dataset.dv));
+ $$('[data-hours]').forEach(b=>b.onclick=editHours);
+ $$('[data-dayh]').forEach(b=>b.onclick=()=>dayHours(b.dataset.dayh));
+ $$('[data-edit]').forEach(b=>b.onclick=()=>{const j=jobs.find(x=>x.id===b.dataset.edit);if(j)editJob(j)});
+ $$('[data-split]').forEach(b=>b.onclick=()=>{const j=jobs.find(x=>x.id===b.dataset.split);if(j)splitJob(j)});
+ $$('[data-cm]').forEach(b=>b.onclick=()=>{const v=+b.dataset.cm;if(!v){S.cmonth=today().slice(0,7);S.cday=today()}else{const[y,m]=(S.cmonth||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+v,1);S.cmonth=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;S.cday=S.cmonth+'-01'}render()});
+ $$('[data-cd]').forEach(b=>b.onclick=()=>{S.cday=b.dataset.cd;render();document.querySelector('.hero, main > .card:last-of-type')?.scrollIntoView({behavior:'smooth',block:'start'})});
+ $$('[data-openday]').forEach(b=>b.onclick=()=>{S.day=b.dataset.openday;go('titolare')});
+ $$('[data-gal]').forEach(b=>b.onclick=()=>{const j=jobs.find(x=>x.id===b.dataset.gal);if(j)openGallery((j.fotos||[]).map((f,i)=>({f,cap:`${svcInfo(j).nome} · ${j.nome} · foto ${i+1}`})),'Foto di '+j.nome)});
+ $$('[data-galday]').forEach(b=>b.onclick=()=>{const d=b.dataset.galday;openGallery(dayJobs(d).flatMap(j=>(j.fotos||[]).map((f,i)=>({f,cap:`${j.ora} · ${svcInfo(j).nome} · ${j.nome} · foto ${i+1}`}))),'Foto del '+fmt(d))});
+ $$('[data-delfoto]').forEach(b=>b.onclick=()=>{S.draft.fotos.splice(+b.dataset.delfoto,1);render()});
+ const bf=$('#b-foto');if(bf)bf.onchange=async()=>{const files=[...bf.files].filter(f=>f.type.startsWith('image/')).slice(0,6-(S.draft.fotos||[]).length);if(!files.length)return;
+  toast('Caricamento foto…');let ok=0;for(const f of files){try{let item;if(ASSETS){const r=await ASSETS.upload(await shrink(f));item={id:r.id}}else{const b=await shrink(f,FBC?720:900,FBC?.6:.7);item={data:await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)})}}(S.draft.fotos=S.draft.fotos||[]).push(item);ok++}catch(e){toast(e?.message||'Foto non caricata')}}
+  if(ok)toast(ok>1?ok+' foto aggiunte':'Foto aggiunta');render()};
+ $$('[data-pm]').forEach(b=>b.onclick=()=>{S.pmode=b.dataset.pm;render();scrollTo(0,0)});
+ $$('#b-ind,#r-ind').forEach(i=>i.addEventListener('input',()=>{if(S.draft&&!savedAddr().some(x=>akey(x.indirizzo)===akey(i.value)))S.draft.mappa='';const o=document.getElementById(i.id==='b-ind'?'b-map-open':'r-map-open');if(o)o.href=mapsSearch(i.value);const g=document.getElementById('b-geo');if(g&&i.id==='b-ind'){const[c,t]=geo(i.value);g.className='tag '+c;g.textContent=t}}));
+ $$('#b-map,#r-map').forEach(i=>i.addEventListener('input',()=>{const ok=mapsOk(i.value),st=document.getElementById(i.id+'-st'),ms=document.getElementById(i.id+'-msg');
+  st.textContent=ok?'Salvata':(i.value.trim()?'Link non valido':'Facoltativa');st.className='tag '+(ok?'t-confermata':i.value.trim()?'t-annullata':'t-richiesta');
+  const c=coords(i.value);ms.textContent=ok?(c?`Coordinate trovate: ${c[0]}, ${c[1]}`:'Link di Google Maps riconosciuto'):(i.value.trim()?'Incolla il link copiato da Google Maps (inizia con https://maps.app.goo.gl o https://www.google.com/maps).':'')}));
+ const ain=$('#a-in');if(ain)ain.onclick=()=>{S.pmode='accedi';render();scrollTo(0,0);setTimeout(()=>document.getElementById('l-nome')?.focus(),50)};
+ const lok=$('#l-ok');if(lok)lok.onclick=async()=>{const nm=$('#l-nome').value.trim(),tl=tel($('#l-tel').value),err=$('#l-err');if(!nm||tl.length<6)return err.textContent='Inserisci nome e telefono.';
+  const a=account(),norm=x=>String(x||'').toLowerCase().replace(/\s+/g,' ').trim();
+  let okFB=false;if(FBC){if(!FB)return err.textContent='Connessione in corso: riprova tra un attimo.';lok.disabled=true;err.textContent='';try{await fbLogin(nm,tl);okFB=true}catch(e){if(e&&e.code==='auth/network-request-failed'){lok.disabled=false;return err.textContent='Nessuna connessione: controlla internet e riprova.'}}lok.disabled=false}
+  if(okFB||(!FBC&&a&&tel(a.telefono)===tl&&norm(a.nome)===norm(nm))){out=false;ls.set('giard-esci',false);S.pmode='';toast('Accesso effettuato');render()}else{openModal(`<span style="color:var(--amber)">${svg('user',36)}</span><h2 style="font-size:22px">Non abbiamo trovato il tuo account</h2>
+  <div class="sub">Il nome e il telefono che hai scritto non corrispondono a nessun account. Controlla di averli scritti come quando ti sei registrato, oppure registrati adesso: ci vuole un minuto.</div>
+  <button class="btn main" id="go-reg">Registrati ora</button><button class="btn" data-close>Riprova</button>`);
+  document.getElementById('go-reg').onclick=()=>{closeModal();S.pmode='registra';render();scrollTo(0,0)}}};
+ const aout=$('#a-out');if(aout)aout.onclick=()=>{if(FB){FB.auth.signOut();S.draft=null;toast('Sei uscito');return}out=true;ls.set('giard-esci',true);S.draft=null;toast('Sei uscito');render()};
+ const adel=$('#a-del');if(adel)adel.onclick=()=>{openModal(`<h2 style="font-size:22px">Eliminare l'account?</h2><div class="sub">Cancelliamo i tuoi dati di profilo. Le prenotazioni già fatte restano al giardiniere per la contabilità.</div><div class="grid2"><button class="btn" data-close>Annulla</button><button class="btn main" id="d-ok">Elimina</button></div>`);
+  document.getElementById('d-ok').onclick=async()=>{try{await deleteAcct();closeModal();S.pmode='';S.draft=null;toast('Account eliminato');render()}catch{toast('Non riuscito: riprova')}}};
+ const rs=$('#r-save');if(rs)rs.onclick=async()=>{const v=id=>$(id).value.trim(),err=$('#r-err');
+  const d={nome:v('#r-nome'),telefono:v('#r-tel'),email:v('#r-mail'),indirizzi:S.pmode==='modifica'?savedAddr():[],agg:Date.now()};
+  if(!d.nome)return err.textContent='Inserisci nome e cognome.';
+  if(tel(d.telefono).length<6)return err.textContent='Inserisci un numero di telefono valido.';
+  if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))return err.textContent='L\'email non sembra corretta.';
+  if(S.pmode==='registra'&&!$('#r-ok2').checked)return err.textContent='Per registrarti devi accettare l\'uso dei dati per le prenotazioni.';
+  rs.disabled=true;try{const was=S.pmode;
+   if(FBC){if(!FB)throw new Error('Connessione in corso: riprova tra un attimo.');
+    if(was==='registra'){if(fbUser)await FB.auth.signOut();try{await fbRegister(d.nome,d.telefono)}catch(e){rs.disabled=false;return err.textContent=e&&e.code==='auth/email-already-in-use'?'Questo numero è già registrato: torna indietro e tocca Accedi.':e&&e.code==='auth/network-request-failed'?'Nessuna connessione: controlla internet e riprova.':'Registrazione non riuscita: riprova.'}}
+    else{const o=account()||{};d.telefono=o.telefono||d.telefono;if(normNome(o.nome)!==normNome(d.nome)){const E=firebase.auth.EmailAuthProvider;try{await fbUser.reauthenticateWithCredential(E.credential(fbMail(o.telefono),fbPass(o.nome,o.telefono)))}catch{}await fbUser.updatePassword(fbPass(d.nome,o.telefono))}}}
+   await saveAcct(d);S.pmode='';S.draft=null;toast(was==='registra'?'Benvenuto! Account creato':'Dati aggiornati');render()}catch(e){rs.disabled=false;err.textContent=e&&e.message&&FBC&&/Connessione/.test(e.message)?e.message:'Non salvato: riprova.'}};
+ $$('[data-cancel]').forEach(b=>b.onclick=()=>{const j=jobs.find(x=>x.id===b.dataset.cancel);openModal(`<h2 style="font-size:22px">Annullare la prenotazione?</h2><div class="sub">${esc(svcInfo(j).nome)} · ${fmt(j.data)} · ${esc(j.ora)}</div><div class="grid2"><button class="btn" data-close>No, tienila</button><button class="btn main" id="x-ok">Sì, annulla</button></div>`);
+  document.getElementById('x-ok').onclick=async()=>{try{await store.patch(j.id,{stato:'annullata',avviso:''});closeModal();toast('Prenotazione annullata')}catch{toast('Non salvato: riprova')}}});
+ $$('[data-day]').forEach(b=>b.onclick=()=>{S.day=addDays(S.day,+b.dataset.day);render()});
+ const td=$('[data-today]');if(td)td.onclick=()=>{S.day=today();render()};
+ $$('[data-act]').forEach(b=>b.onclick=async()=>{const j=jobs.find(x=>x.id===b.dataset.id),a=b.dataset.act;if(!j)return;
+  if(a==='chiudi')return closeJob(j);if(a==='sposta')return moveJob(j);
+  if(a==='annullata'){openModal(`<h2 style="font-size:22px">Annullare questo lavoro?</h2><div class="sub">${esc(svcInfo(j).nome)} · ${esc(j.nome)}</div><div class="grid2"><button class="btn" data-close>No</button><button class="btn main" id="x-ok">Sì, annulla</button></div>`);document.getElementById('x-ok').onclick=async()=>{try{await store.patch(j.id,{stato:'annullata'});closeModal();toast('Lavoro annullato')}catch{toast('Non salvato: riprova')}};return}
+  try{await store.patch(j.id,{stato:a,avviso:''});toast({confermata:'Confermato: il cliente lo vede subito','in viaggio':'Il cliente vede "squadra in arrivo"','in corso':'Lavoro iniziato'}[a]||'Aggiornato')}catch{toast('Non salvato: riprova')}});
+ const rain=$('#t-rain');if(rain)rain.onclick=()=>rainDialog(jobs.filter(j=>j.data===S.day&&active(j)&&j.stato!=='completata'),S.day);
+ $$('[data-rainday]').forEach(b=>b.onclick=()=>{const d=b.dataset.rainday;rainDialog(dayJobs(d).filter(j=>j.stato!=='completata'),d)});
+ $$('[data-rain1]').forEach(b=>b.onclick=()=>{const j=jobs.find(x=>x.id===b.dataset.rain1);if(j)rainDialog([j],j.data)});
+}
+
+/* ---------- avvio ---------- */
+const start=d=>{if(d&&d.S){S={...S,...d.S,prof:S.prof,draft:d.S.draft}}render();connect();loadPlaces()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
