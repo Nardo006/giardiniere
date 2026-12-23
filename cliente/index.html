@@ -25,6 +25,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 button,a{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:70px;min-height:40vh}
+.msg{align-self:flex-start;max-width:82%;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.mio{align-self:flex-end;background:var(--greenbg);border-color:var(--greenbg);color:#fff;border-radius:16px 16px 4px 16px}
+.msg small{display:block;text-align:end;font-size:11px;opacity:.7}
+.chatbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:8px 14px;display:flex;gap:8px;background:var(--bg);z-index:6}
+.chatbar .in{flex:1;min-width:0;margin:0}
+.mfoto{display:block;border:0;background:none;padding:0;margin:0 0 2px;cursor:pointer}
+.mfoto img{display:block;max-width:100%;width:240px;max-height:320px;object-fit:cover;border-radius:10px}
+.ccli{width:100%;text-align:start;font:inherit;color:inherit;border:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -142,6 +151,8 @@ const ICO={
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>',
  inbox:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
+ photo:'<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .7 3 2.3 3.5 5"/>',
  cash:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/>',
  back:'<path d="M15 18l-6-6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
@@ -257,6 +268,56 @@ const FBV='10.12.2';
 const loadJs=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.onload=res;x.onerror=()=>rej(new Error('rete'));document.head.appendChild(x)});
 function fbAdapter(fs){const path=p=>{const m=/^data\/users\/([^/]+)\/profilo$/.exec(p);return m?'utenti/'+m[1]:p};
  return{doc:p=>{const d=fs.doc(path(p));return{set:v=>d.set(v),get:async()=>{const x=await d.get();return{exists:x.exists,data:()=>x.data()}},delete:()=>d.delete(),onSnapshot:(f,e)=>d.onSnapshot(x=>f({exists:x.exists,data:()=>x.data()}),e)}},collection:c=>fs.collection(path(c))}}
+/* ---------- chat cliente <-> giardiniere (solo con Firebase) ---------- */
+let threads={},utenti={},msgs=[],chatUid='',chatUnsub=null,chatSeen=null,chatStato='carico';
+const nTel=t=>tel(t).replace(/^(\+39|0039)/,'');
+const chatNew=(t,io)=>!!t&&t.ultimoDa&&t.ultimoDa!==io&&(t.agg||0)>(t[io==='t'?'lettoT':'lettoC']||0);
+const nChat=io=>Object.values(threads).filter(t=>chatNew(t,io)).length;
+function chatArrivi(io){
+ const now={};Object.entries(threads).forEach(([k,t])=>now[k]=t.agg||0);
+ if(chatSeen)Object.entries(threads).forEach(([k,t])=>{if(chatNew(t,io)&&now[k]>(chatSeen[k]||0)&&k!==chatUid){const txt=(io==='t'?(t.nome||'Un cliente'):'Il giardiniere')+': '+String(t.ultimo||'').slice(0,60);toast('💬 '+txt);try{if(nOn(io==='t'?'titolare':'cliente')&&window.Notification&&Notification.permission==='granted')new Notification('Nuovo messaggio',{body:txt})}catch{}}});
+ chatSeen=now}
+function chatStop(){if(chatUnsub){chatUnsub();chatUnsub=null}chatUid='';msgs=[]}
+function chatIo(){return route().startsWith('titolare')?'t':'c'}
+function msgsHtml(){const io=chatIo();
+ if(chatStato==='errore')return '<div class="empty">Chat non disponibile: controlla la connessione. Se il problema resta, vanno aggiornate le regole su Firebase.</div>';
+ if(chatStato==='carico')return '<div class="empty">Carico i messaggi…</div>';
+ if(!msgs.length)return '<div class="empty">Nessun messaggio. Scrivi il primo.</div>';
+ let g='';return msgs.map(m=>{const d=new Date(m.t),day=ymd(d),sep=day!==g?`<div class="note" style="text-align:center">${day===today()?'Oggi':fmt(day)}</div>`:'';g=day;
+  return sep+`<div class="msg ${m.da===io?'mio':''}">${fotoOk(m.foto)?`<button class="mfoto" data-zoom aria-label="Ingrandisci la foto"><img src="${m.foto}" alt="Foto"></button>`:''}${esc(m.testo)}<small>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small></div>`}).join('')}
+function chatLetta(){const io=chatIo(),t=threads[chatUid];if(!FB||!chatUid||!chatNew(t,io)||document.hidden)return;const k=io==='t'?'lettoT':'lettoC';t[k]=t.agg;FB.fs.doc('chat/'+chatUid).set({[k]:t.agg},{merge:true}).catch(()=>{})}
+function chatDraw(){const l=document.getElementById('chat-list');if(!l)return;l.innerHTML=msgsHtml();const giu=()=>scrollTo(0,document.body.scrollHeight);
+ l.querySelectorAll('[data-zoom] img').forEach(i=>{i.onload=giu;i.parentNode.onclick=()=>openModal(`<img src="${i.getAttribute('src')}" alt="Foto" style="width:100%;border-radius:12px"><button class="btn" data-close>Chiudi</button>`)});giu();chatLetta()}
+const fotoOk=f=>typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f);
+/* il selettore foto sta fuori dalla pagina: un aggiornamento dello schermo non lo cancella */
+let picker=null;
+function chatPick(){const cid=chatUid,io=chatIo();if(!cid)return;
+ if(!picker){picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.id='chat-file';picker.hidden=true;document.body.appendChild(picker)}
+ picker.value='';picker.onchange=async()=>{const f=picker.files[0];if(!f)return;const foto=await chatFoto(f);if(!foto)return toast('Foto non leggibile: provane un\'altra');
+  if(chatUid!==cid)return;
+  openModal(`<h2 style="font-size:22px">Inviare questa foto?</h2><img src="${foto}" alt="Anteprima" style="width:100%;max-height:50vh;object-fit:contain;border-radius:12px"><div class="grid2"><button class="btn" data-close>Annulla</button><button class="btn main" id="cf-ok">Invia</button></div>`);
+  document.getElementById('cf-ok').onclick=()=>{closeModal();if(chatUid===cid&&chatIo()===io)chatPost('',foto)}};
+ picker.click()}
+/* la foto viene rimpicciolita per stare nell'archivio gratuito */
+async function chatFoto(f){for(const [max,q] of [[1024,.7],[800,.6],[640,.5]]){const b=await shrink(f,max,q);const d=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(b)});if(fotoOk(d)&&d.length<=700000)return d}return ''}
+/* ascolta i messaggi solo mentre la chat è aperta */
+function chatSync(){const r=route();const uid=!FB?'':r==='cliente-chat'&&usr&&me?me:r==='titolare-chat'&&canEdit?S.chatUid||'':'';
+ if(uid===chatUid)return;chatStop();if(!uid)return;chatUid=uid;chatStato='carico';
+ chatUnsub=FB.fs.collection('chat/'+uid+'/messaggi').onSnapshot(sn=>{msgs=sn.docs.map(x=>x.data()).sort((a,b)=>a.t-b.t);chatStato='ok';chatDraw()},()=>{chatStato='errore';chatDraw()})}
+function chatSend(){const i=document.getElementById('chat-in');if(!i||!FB||!chatUid)return;const testo=i.value.trim().slice(0,1000);if(!testo)return;
+ i.value='';i.focus();chatPost(testo,'')}
+function chatPost(testo,foto){if(!FB||!chatUid)return;
+ const io=chatIo(),cid=chatUid,t=Date.now(),who=io==='c'?(account()||{}):(utenti[cid]||{});
+ const b=FB.fs.batch(),head={uid:cid,ultimo:foto?'📷 Foto':testo.slice(0,120),ultimoDa:io,agg:t,[io==='t'?'lettoT':'lettoC']:t};
+ if(who.nome){head.nome=who.nome;head.telefono=who.telefono||''}
+ b.set(FB.fs.doc('chat/'+cid),head,{merge:true});b.set(FB.fs.doc('chat/'+cid+'/messaggi/'+uid()),foto?{da:io,testo,foto,t}:{da:io,testo,t});
+ b.commit().catch(()=>{const x=document.getElementById('chat-in');if(x&&!x.value&&testo)x.value=testo;toast(foto?'Foto non inviata: riprova':'Messaggio non inviato: riprova')})}
+const chatBox=()=>`<div id="chat-list" class="chat">${msgsHtml()}</div>
+ <div class="chatbar"><button class="btn" id="chat-photo" aria-label="Invia una foto">${svg('photo',22)}</button><input class="in" id="chat-in" maxlength="1000" placeholder="Scrivi un messaggio…" aria-label="Scrivi un messaggio" enterkeyhint="send" autocomplete="off"><button class="btn main" id="chat-go">Invia</button></div>`;
+function vCChat(){const ok=FB&&usr&&me;
+ return `<main><h1 style="font-size:24px">Chat con il tuo giardiniere</h1>${ok?chatBox():`<div class="card"><span>Per scrivere al giardiniere accedi con il tuo account.</span><a class="btn main" href="#cliente-profilo">Accedi o registrati</a></div>`}</main>${nav('cliente','cliente-chat')}`}
+function vTChat(){const u=utenti[S.chatUid]||threads[S.chatUid]||{};
+ return `<main><div class="top" style="justify-content:flex-start"><a class="back" href="#titolare-clienti" aria-label="Indietro">${svg('back')}</a><div class="grow"><h1 style="font-size:22px">${esc(u.nome||'Cliente')}</h1><div class="note">${u.telefono?'Tel. '+esc(u.telefono):''}</div></div></div>${chatBox()}</main>${nav('titolare','titolare-clienti')}`}
 async function connectFB(){
  const timer=setTimeout(()=>{if(!ready){offline=true;ready=true;render()}},20000);
  try{
@@ -268,12 +329,15 @@ async function connectFB(){
   fs.doc('impostazioni/orari').onSnapshot(x=>applyOrari(x.exists?x.data():null),()=>{});
   if(APP!=='titolare')fs.collection('occupati').onSnapshot(sn=>{occ=sn.docs.map(x=>({...x.data(),id:x.id}));safeRender()},()=>{});
   FB.auth.onAuthStateChanged(async u=>{
-   fbSubs.forEach(f=>{try{f()}catch{}});fbSubs=[];fbUser=u;out=false;clearTimeout(timer);
+   fbSubs.forEach(f=>{try{f()}catch{}});fbSubs=[];chatStop();threads={};utenti={};chatSeen=null;fbUser=u;out=false;clearTimeout(timer);
    const own=isOwner(u);canEdit=own;
    if(own&&APP!=='cliente'){usr=null;me='';acct=null;
+    fbSubs.push(fs.collection('chat').onSnapshot(sn=>{threads=Object.fromEntries(sn.docs.map(x=>[x.id,x.data()]));chatArrivi('t');chatLetta();safeRender()},()=>{}));
+    fbSubs.push(fs.collection('utenti').onSnapshot(sn=>{utenti=Object.fromEntries(sn.docs.map(x=>[x.id,x.data()]));safeRender()},()=>{}));
     fbSubs.push(fs.collection('carico').onSnapshot(sn=>{carico=Object.fromEntries(sn.docs.map(x=>[x.id,x.data()]));safeRender()},()=>{}));
     fbSubs.push(fs.collection('prenotazioni').onSnapshot(sn=>{jobs=sn.docs.map(x=>({...x.data(),id:x.id}));ready=true;acctReady=true;offline=false;safeRender();notifyNew()},()=>{ready=true;safeRender()}));return}
    if(u&&!own){me=u.uid;usr={fb:true};try{const x=await fs.doc('utenti/'+u.uid).get();acct=x.exists?x.data():null}catch{acct=null}
+    fbSubs.push(fs.doc('chat/'+u.uid).onSnapshot(x=>{threads=x.exists?{[u.uid]:x.data()}:{};chatArrivi('c');chatLetta();safeRender()},()=>{}));
     fbSubs.push(fs.collection('prenotazioni').where('uid','==',u.uid).onSnapshot(sn=>{jobs=sn.docs.map(x=>({...x.data(),id:x.id}));ready=true;acctReady=true;safeRender();notifyNew()},()=>{ready=true;safeRender()}))}
    else{me='';usr=null;acct=null;jobs=[];carico={}}
    ready=true;acctReady=true;offline=false;safeRender()});
@@ -319,15 +383,15 @@ function orarioTxt(){return [1,2,3,4,5,6,0].map(k=>`${GG[k].toLowerCase()} ${ORA
 
 /* ---------- routing ---------- */
 const route=()=>location.hash.slice(1)||'';
-addEventListener('hashchange',()=>{closeModal();render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{closeModal();chatSync();render();scrollTo(0,0)});
 const go=h=>{location.hash=h};
 
 function nav(app,cur){
  const items=app==='cliente'
-  ?[['cliente','home','Home'],['cliente-prenota','book','Prenota'],['cliente-lavori','jobs','I miei lavori'],['cliente-profilo','user','Profilo']]
+  ?[['cliente','home','Home'],['cliente-prenota','book','Prenota'],['cliente-lavori','jobs','I miei lavori'],...(FBC?[['cliente-chat','chat','Chat con il tuo giardiniere']]:[]),['cliente-profilo','user','Profilo']]
   :[['titolare','today','Agenda'],['titolare-calendario','month','Calendario'],['titolare-richieste','inbox','Richieste'],['titolare-clienti','users','Clienti'],['titolare-incassi','cash','Incassi']];
  const nReq=jobs.filter(j=>j.stato==='richiesta').length;
- return `<nav class="tabs" aria-label="Menu"><div style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([h,i,l])=>`<a href="#${h}" aria-label="${l}"${h===cur?' aria-current="page"':''}><span>${svg(i,24,h===cur?2.2:1.8)}</span>${h==='titolare-richieste'&&nReq?`<em>${nReq}</em>`:''}</a>`).join('')}</div></nav>`;
+ return `<nav class="tabs" aria-label="Menu"><div style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([h,i,l])=>`<a href="#${h}" aria-label="${l}"${h===cur?' aria-current="page"':''}><span>${svg(i,24,h===cur?2.2:1.8)}</span>${h==='titolare-richieste'&&nReq?`<em>${nReq}</em>`:''}${h==='titolare-clienti'&&nChat('t')?`<em>${nChat('t')}</em>`:''}${h==='cliente-chat'&&nChat('c')?`<em>${nChat('c')}</em>`:''}</a>`).join('')}</div></nav>`;
 }
 const offBanner=()=>offline?`<div class="banner">${STANDALONE?'Versione di prova: prenotazioni e dati sono salvati solo su questo dispositivo.':'Salvataggio condiviso non disponibile in questa visualizzazione: le prenotazioni restano solo finché la pagina è aperta.'}</div>`:'';
 
@@ -335,12 +399,13 @@ const offBanner=()=>offline?`<div class="banner">${STANDALONE?'Versione di prova
 function render(){
  const r=route(),app=document.getElementById('app');
  if(!ready){app.innerHTML='<div class="pick"><h1>Caricamento…</h1></div>';return}
- const V={'':vPick,'cliente':vCHome,'cliente-prenota':vCBook,'cliente-lavori':vCJobs,'cliente-profilo':vCProf,'titolare':vTAgenda,'titolare-richieste':vTReq,'titolare-clienti':vTClients,'titolare-incassi':vTCash,'titolare-nuovo':vTNew,'titolare-calendario':vTCal,'cliente-inviata':vCSent}[r]||vPick;
+ const V={'':vPick,'cliente':vCHome,'cliente-prenota':vCBook,'cliente-lavori':vCJobs,'cliente-profilo':vCProf,'titolare':vTAgenda,'titolare-richieste':vTReq,'titolare-clienti':vTClients,'titolare-incassi':vTCash,'titolare-nuovo':vTNew,'titolare-calendario':vTCal,'cliente-inviata':vCSent,'cliente-chat':vCChat,'titolare-chat':vTChat}[r]||vPick;
+ if(r==='titolare-chat'&&!S.chatUid){location.replace('#titolare-clienti');return}
  if(APP&&!r.startsWith(APP)){location.replace('#'+APP);return}
- if(FBC&&r.startsWith('titolare')&&!canEdit){app.innerHTML=vOwnerLogin();bindOwner();return}
+ if(FBC&&r.startsWith('titolare')&&!canEdit){chatStop();app.innerHTML=vOwnerLogin();bindOwner();return}
  const V2=!r.startsWith('titolare')||offline||canEdit||(acctReady&&!usr)?V:(acctReady?vLocked:()=>'<div class="pick"><h1>Caricamento…</h1></div>');
  app.innerHTML=(r.startsWith('cliente')||r.startsWith('titolare')?topbar(r.startsWith('cliente')?'cliente':'titolare'):'')+V2();
- bind();mountPlaces();
+ bind();mountPlaces();chatSync();if(r.endsWith('-chat'))chatDraw();
  window.claude?.hot?.snapshot?.(()=>({S}));
 }
 
@@ -571,10 +636,16 @@ function vTReq(){const r=jobs.filter(j=>j.stato==='richiesta').sort((a,b)=>(a.da
  return `<main><h1 style="font-size:26px">Richieste</h1><div class="sub">Prenotazioni arrivate dai clienti, da confermare.</div>${offBanner()}
  ${r.length?r.map(j=>jobCard(j,true)).join(''):`<div class="empty">Nessuna richiesta in attesa.</div>`}
  </main>${nav('titolare','titolare-richieste')}`}
-function vTClients(){const m={};jobs.forEach(j=>{const k=tel(j.telefono)||j.nome;(m[k]=m[k]||{nome:j.nome,tel:j.telefono,ind:j.indirizzo,n:0,spesa:0,ultimo:''});const c=m[k];c.n++;if(j.stato==='completata')c.spesa+=+j.totale||0;if(j.data>c.ultimo)c.ultimo=j.data;c.ric=c.ric||!!ripOf(j)&&active(j)});
- const L=Object.values(m).sort((a,b)=>b.spesa-a.spesa);
- return `<main><h1 style="font-size:26px">Clienti</h1><div class="sub">${L.length} clienti, creati in automatico dalle prenotazioni.</div>
- ${L.length?L.map(c=>`<div class="card"><div class="row"><div class="grow"><b>${esc(c.nome)}</b><div class="note">${esc(c.ind)}</div><div class="note">Tel. ${esc(c.tel)} · ${c.n} lavori · ultimo ${fmt(c.ultimo)}</div></div><div style="text-align:end"><b class="num">${c.spesa} €</b>${c.ric?'<div class="tag t-confermata">Ricorrente</div>':''}</div></div></div>`).join(''):`<div class="empty">Nessun cliente ancora.</div>`}
+function vTClients(){const m={};jobs.forEach(j=>{const k=nTel(j.telefono)||j.nome;(m[k]=m[k]||{nome:j.nome,tel:j.telefono,ind:j.indirizzo,n:0,spesa:0,ultimo:''});const c=m[k];c.n++;if(j.stato==='completata')c.spesa+=+j.totale||0;if(j.data>c.ultimo)c.ultimo=j.data;c.ric=c.ric||!!ripOf(j)&&active(j)});
+ /* clienti registrati nell'app: hanno la chat, anche se non hanno ancora prenotato */
+ Object.entries(utenti).forEach(([id,u])=>{const k=nTel(u.telefono)||u.nome;if(!k)return;const c=m[k]=m[k]||{nome:u.nome,tel:u.telefono,ind:'',n:0,spesa:0,ultimo:''};c.uid=id});
+ const L=Object.values(m).sort((a,b)=>chatNew(threads[b.uid],'t')-chatNew(threads[a.uid],'t')||((threads[b.uid]||{}).agg||0)-((threads[a.uid]||{}).agg||0)||b.spesa-a.spesa);
+ const card=c=>{const t=threads[c.uid],nuovo=chatNew(t,'t');
+  const body=`<div class="row"><div class="grow"><b>${esc(c.nome)}</b>${c.ind?`<div class="note">${esc(c.ind)}</div>`:''}<div class="note">Tel. ${esc(c.tel)} · ${c.n} lavori${c.ultimo?' · ultimo '+fmt(c.ultimo):''}</div></div><div style="text-align:end"><b class="num">${c.spesa} €</b>${c.ric?'<div class="tag t-confermata">Ricorrente</div>':''}</div></div>`;
+  if(!FBC)return `<div class="card">${body}</div>`;
+  return `<button class="card ccli" data-chat="${esc(c.uid||'')}">${body}<div class="row" style="color:${nuovo?'var(--amberink)':'var(--green)'}">${svg('chat',18)}<span class="grow" style="font-size:14px">${!c.uid?'Non usa ancora l\'app: chat non disponibile':t&&t.ultimo?(nuovo?'<b>Nuovo:</b> ':t.ultimoDa==='t'?'Tu: ':'')+esc(t.ultimo.slice(0,50)):'Apri la chat'}</span></div></button>`};
+ return `<main><h1 style="font-size:26px">Clienti</h1><div class="sub">${L.length} clienti.${FBC?' Tocca un nome per scrivergli.':' Creati in automatico dalle prenotazioni.'}</div>
+ ${L.length?L.map(card).join(''):`<div class="empty">Nessun cliente ancora.</div>`}
  </main>${nav('titolare','titolare-clienti')}`}
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const dayJobs=d=>jobs.filter(j=>j.data===d&&active(j)).sort((a,b)=>a.ora.localeCompare(b.ora));
@@ -868,6 +939,9 @@ function bind(){
  $$('[data-ckreset]').forEach(b=>b.onclick=()=>{const d=b.dataset.ckreset;saveCarico(d,{...caricoDi(d),presi:[]})});
  const cka=$('[data-ckadd]'),ckn=$('#ck-new');if(cka&&ckn){const add=()=>{const v=ckn.value.trim().slice(0,40),d=cka.dataset.ckadd,c=caricoDi(d);if(!v)return toast('Scrivi il nome dell\'oggetto');if(!c.extra.includes(v))saveCarico(d,{...c,extra:[...c.extra,v]});ckn.value=''};cka.onclick=add;ckn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}}
  const bl=$('#bell');if(bl)bl.onclick=openBell;
+ $$('[data-chat]').forEach(b=>b.onclick=()=>{if(!b.dataset.chat)return toast('Questo cliente non ha un account nell\'app');S.chatUid=b.dataset.chat;go('titolare-chat')});
+ const cf=$('#chat-photo');if(cf)cf.onclick=chatPick;
+ const cg=$('#chat-go');if(cg){cg.onclick=chatSend;$('#chat-in').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();chatSend()}}}
  const oex=$('#o-exit');if(oex)oex.onclick=()=>{openModal(`<h2 style="font-size:22px">Uscire dall'area titolare?</h2><div class="sub">Per rientrare servono email e password.</div><div class="grid2"><button class="btn" data-close>Annulla</button><button class="btn main" id="ox-ok">Esci</button></div>`);document.getElementById('ox-ok').onclick=()=>{closeModal();FB.auth.signOut()}};
  $$('[data-aipick]').forEach(b=>b.onclick=()=>{S.aiPick=+b.dataset.aipick;render()});
  const aig=$('#ai-go');if(aig)aig.onclick=runAI;

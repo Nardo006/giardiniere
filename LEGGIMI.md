@@ -34,6 +34,8 @@ Questi codici di `firebase-config.js` si possono pubblicare: non sono segreti. L
 
 ## Come funziona
 
+- Chat: nell'app titolare apri Clienti e tocca un nome; il cliente risponde da "Chat con il tuo giardiniere" (icona a fumetto).
+
 - Il cliente si registra con nome e telefono, e può entrare con gli stessi dati da qualsiasi telefono.
 - La richiesta del cliente arriva subito nell'app del titolare, in Richieste.
 - Il titolare conferma, sposta, modifica o annulla, e il cliente lo vede subito in "I miei lavori".

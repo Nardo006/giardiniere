@@ -1,11 +1,11 @@
 rules_version = '2';
 // Regole di sicurezza per le due app "Il tuo giardiniere".
-// IMPORTANTE: sostituisci TUA-EMAIL@gmail.com con l'email del titolare (tutta in minuscolo).
+// Email del titolare già inserita.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function titolare() {
-      return request.auth != null && request.auth.token.email == 'TUA-EMAIL@gmail.com';
+      return request.auth != null && request.auth.token.email == 'matteonardodimaio627@gmail.com';
     }
     function cliente() {
       return request.auth != null && !titolare();
@@ -44,6 +44,25 @@ service cloud.firestore {
     match /utenti/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
       allow read: if titolare();
+    }
+
+    // Chat: il titolare le vede tutte, ogni cliente solo la sua
+    match /chat/{uid} {
+      allow read, write: if titolare() || (cliente() && request.auth.uid == uid);
+
+      match /messaggi/{m} {
+        allow read: if titolare() || (cliente() && request.auth.uid == uid);
+        allow create: if request.resource.data.testo is string
+          && request.resource.data.testo.size() <= 1000
+          // un messaggio è un testo oppure una foto (rimpicciolita dall'app)
+          && (request.resource.data.testo.size() > 0 || 'foto' in request.resource.data)
+          && (!('foto' in request.resource.data)
+              || (request.resource.data.foto is string
+                  && request.resource.data.foto.size() <= 700000
+                  && request.resource.data.foto.matches('data:image/.*')))
+          && ((titolare() && request.resource.data.da == 't')
+              || (cliente() && request.auth.uid == uid && request.resource.data.da == 'c'));
+      }
     }
 
     // Checklist del furgone: solo il titolare

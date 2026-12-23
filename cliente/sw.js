@@ -1,6 +1,6 @@
 /* Service worker: rende l'app installabile e la fa aprire anche senza rete.
    Quando aggiorni i file, cambia il numero di VERSIONE così i telefoni scaricano la nuova app. */
-const VERSIONE = 'cliente-v1';
+const VERSIONE = 'cliente-v3';
 const FILE = ['./', './index.html', './installa.html', './manifest.webmanifest', './qrcode.js', '../firebase-config.js',
   './icone/icona-192.png', './icone/icona-512.png', './icone/icona-maskable-512.png', './icone/apple-touch-icon.png'];
 
